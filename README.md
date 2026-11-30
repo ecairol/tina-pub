@@ -1,0 +1,56 @@
+<div align="center">
+
+# 🪗 Concertina Pub
+
+**Learn the Anglo concertina by playing.**
+
+Scales, chords and tunes in a tab that shows you which button to press, with which finger, and which way to move the bellows.
+
+</div>
+
+---
+
+## What you can do
+
+| | |
+| --- | --- |
+| 🎼 **Scales** | Pick a scale and a pattern. Set the tempo and play along. |
+| 🎶 **Chords** | See the chords of any key. Build your own progression and play it in any meter. |
+| 📜 **Tunes** | Paste ABC notation from [thesession.org](https://thesession.org/) and get a tab you can play along with. |
+
+## How to read a card
+
+```
+  G₄     ← the note
+  L2     ← left hand, middle finger
+  →←     ← push (close the bellows)
+```
+
+- **L** is the left hand. **R** is the right hand.
+- **1** index · **2** middle · **3** ring · **4** pinky
+- **→←** push · **←→** pull
+- **′** means stretch to an outer button.
+- **↻** means another button can play this note. Click it to try it.
+
+Cards with the same bellows direction join into one block.
+
+## Run it
+
+The app uses plain HTML, CSS and JavaScript. It has no build step. Serve the folder with any web server:
+
+```sh
+npx serve .
+```
+
+Then open the address that it shows.
+
+## Thanks
+
+- The sound samples come from [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts).
+- The button layouts come from the 30-button charts on [concertina.info](https://www.concertina.info/).
+
+---
+
+<div align="center">
+Made for self-taught concertina players.
+</div>
