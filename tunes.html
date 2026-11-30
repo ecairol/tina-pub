@@ -42,16 +42,16 @@
 				</form>
 				<label class="field setting-field" hidden><span>Setting</span><select id="tune-setting"></select></label>
 				<p id="url-status" class="hint input-help" aria-live="polite">Paste the link of a tune page on thesession.org. The app loads its ABC notation.</p>
+				<p class="hint input-help">Not sure what to play? Try <button type="button" class="link example" data-url="https://thesession.org/tunes/30">Off to California</button>, <button type="button" class="link example" data-url="https://thesession.org/tunes/55">The Kesh</button> or <button type="button" class="link example" data-url="https://thesession.org/tunes/475">King of the Fairies</button>.</p>
 			</div>
 			<div id="source-abc" class="source-panel" hidden>
 				<label for="abc" class="label">ABC notation</label>
 				<textarea id="abc" spellcheck="false" aria-describedby="abc-help" placeholder="T: Loch Lomond&#10;R: reel&#10;M: 4/4&#10;L: 1/8&#10;K: Amaj&#10;EF|A2 AB c2 BA|B2 BA F2 EF|A2 A2 A2 ce|f4 e2 e2|&#10;f2 fe c2 ce|dcBA F2 EF|A&lt;A c&lt;e f2 ec|B4 A2||"></textarea>
 				<p id="abc-help" class="hint input-help">Paste the ABC notation of a tune. Include the <code>K:</code> (key) line so that the sharps and flats are correct. The tablature shows below.</p>
 			</div>
-			<p class="hint input-help">Not sure what to play? Try <button type="button" class="link example" data-example="off-to-california">Off to California</button> or <button type="button" class="link example" data-example="kesh">The Kesh</button>.</p>
 		</section>
 
-		<section class="sheet">
+		<section class="sheet" hidden>
 			<div class="sheet-head">
 				<h2 id="tune-title"></h2>
 				<div class="tune-line controls practice-controls">

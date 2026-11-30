@@ -3,7 +3,6 @@ import { METERS, DEFAULT_METER, meterInfo, meterOrDefault, beatLabel, accent, co
 import { SYSTEMS, ROWS, ROW_LABELS, DEFAULT_FINGERS, buildButtons } from './layouts.js';
 import * as audio from './audio.js';
 import { SCALES, DEFAULT_SCALE, PATTERNS, scaleAbc } from './scales.js';
-import { EXAMPLES } from './examples.js';
 import { parseTuneUrl, fetchTune, settingAbc, tuneUrl, keyField } from './thesession.js';
 import { keyChords, chordVoicings, openChord, octaveChord, defaultPick, voicingKey } from './chords.js';
 import { renderShell } from './shell.js';
@@ -480,6 +479,9 @@ function renderTab() {
 	const fingering = $(`input[name="fingering"][value="${currentStyle()}"]`);
 	if (fingering) {
 		fingering.checked = true;
+	}
+	if (PAGE === 'tunes') {
+		$('.sheet').hidden = !tune.notes.length;
 	}
 	$('#output').innerHTML = tune.notes.length ? renderTune(tune) : '<p class="empty">Paste ABC notation to see the tablature.</p>';
 }
@@ -1125,6 +1127,14 @@ function initTuneSource() {
 		loadTuneUrl();
 	});
 	$('#tune-url').addEventListener('paste', () => setTimeout(loadTuneUrl));
+	$('#tune-url').addEventListener('input', () => {
+		if (!$('#tune-url').value.trim()) {
+			tuneRequest?.abort();
+			showSessionTune(null);
+			$('#abc').value = '';
+			$('#abc').dispatchEvent(new Event('input'));
+		}
+	});
 	$('#tune-setting').addEventListener('change', () => {
 		const tune = store.get('sessionTune', null);
 		if (tune) {
@@ -1241,9 +1251,8 @@ function init() {
 		});
 		document.querySelectorAll('.example').forEach((btn) =>
 			btn.addEventListener('click', () => {
-				showSessionTune(null);
-				$('#abc').value = EXAMPLES[btn.dataset.example];
-				$('#abc').dispatchEvent(new Event('input'));
+				$('#tune-url').value = btn.dataset.url;
+				loadTuneUrl();
 			})
 		);
 		const saved = store.get('abc', null);
