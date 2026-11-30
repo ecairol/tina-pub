@@ -44,7 +44,7 @@ function headerHtml(page) {
 					<legend>Notation</legend>
 					<label class="check"><input type="radio" name="dir-style" value="arrows"> Arrows (→← push, ←→ pull)</label>
 					<label class="check"><input type="radio" name="dir-style" value="words"> Words (PUSH, PULL)</label>
-					<label class="check"><input type="radio" name="dir-style" value="none"> I don’t do squeezeboxes, sir.</label>
+					<label class="check"><input type="radio" name="dir-style" value="none"> Show only the notes</label>
 				</fieldset>
 				<fieldset>
 					<legend>Sound</legend>
