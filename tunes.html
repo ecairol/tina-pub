@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Concertina Pub · Tunes</title>
+	<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="tunes">
+	<header class="topbar controls" id="topbar"></header>
+
+	<main>
+		<section class="input controls">
+			<label for="abc" class="label">ABC notation</label>
+			<textarea id="abc" spellcheck="false" aria-describedby="abc-help" placeholder="T: Loch Lomond&#10;R: reel&#10;M: 4/4&#10;L: 1/8&#10;K: Amaj&#10;EF|A2 AB c2 BA|B2 BA F2 EF|A2 A2 A2 ce|f4 e2 e2|&#10;f2 fe c2 ce|dcBA F2 EF|A&lt;A c&lt;e f2 ec|B4 A2||"></textarea>
+			<p id="abc-help" class="hint input-help">Paste the ABC notation of a tune, for example from <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a>. Include the <code>K:</code> (key) line so that the sharps and flats are correct. The tablature shows below.</p>
+			<p class="hint input-help">Not sure what to play? Try <button type="button" class="link example" data-example="off-to-california">Off to California</button> or <button type="button" class="link example" data-example="kesh">The Kesh</button>.</p>
+		</section>
+
+		<section class="sheet">
+			<div class="sheet-head">
+				<div>
+					<h2 id="tune-title"></h2>
+					<p id="tune-meta" class="meta"></p>
+					<label class="field controls tune-fingering">
+						<span>Fingering</span>
+						<select id="style">
+							<option value="along">Along the rows</option>
+							<option value="across">Across the rows</option>
+						</select>
+					</label>
+				</div>
+				<div class="sheet-tools">
+					<div class="legend">
+						<span class="lg" id="legend-push"></span>
+						<span class="lg" id="legend-pull"></span>
+						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
+					</div>
+				</div>
+			</div>
+			<p class="hint controls">Click a note to try the next button for it. The small number shows how many buttons play that note.
+				<button type="button" id="reset-choices" class="link">Reset choices</button></p>
+			<div id="output"></div>
+		</section>
+
+		<section class="keyboard-wrap" id="keyboard-wrap"></section>
+	</main>
+
+	<script type="module" src="js/app.js"></script>
+</body>
+</html>

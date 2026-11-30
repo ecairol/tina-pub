@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Concertina Pub · Scales</title>
+	<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="scales">
+	<header class="topbar controls" id="topbar"></header>
+
+	<main>
+		<section class="input controls practice-controls">
+			<label class="field">
+				<span>Scale</span>
+				<select id="scale"></select>
+			</label>
+			<label class="field">
+				<span>Pattern</span>
+				<select id="pattern"></select>
+			</label>
+			<label class="field">
+				<span>Octaves</span>
+				<select id="octaves">
+					<option value="1">1</option>
+					<option value="2">2</option>
+				</select>
+			</label>
+			<label class="field">
+				<span>Tempo</span>
+				<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
+				<span id="tempo-unit" class="unit">BPM</span>
+			</label>
+			<button type="button" id="play" class="play-toggle" aria-pressed="false">
+				<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+				<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
+				<span class="play-label">Play</span>
+			</button>
+			<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+			<p class="hint input-help">Pick a scale to practice. The scale goes up and then down, from the lowest tonic that the instrument plays comfortably.</p>
+		</section>
+
+		<section class="sheet">
+			<div class="sheet-head">
+				<div>
+					<h2 id="tune-title"></h2>
+					<p id="tune-meta" class="meta"></p>
+					<label class="field controls tune-fingering">
+						<span>Fingering</span>
+						<select id="style">
+							<option value="along">Along the rows</option>
+							<option value="across">Across the rows</option>
+						</select>
+					</label>
+				</div>
+				<div class="sheet-tools">
+					<div class="legend">
+						<span class="lg" id="legend-push"></span>
+						<span class="lg" id="legend-pull"></span>
+						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
+					</div>
+				</div>
+			</div>
+			<p class="hint controls">Click a note to try the next button for it. The small number shows how many buttons play that note.
+				<button type="button" id="reset-choices" class="link">Reset choices</button></p>
+			<div id="output"></div>
+		</section>
+
+		<section class="keyboard-wrap" id="keyboard-wrap"></section>
+	</main>
+
+	<script type="module" src="js/app.js"></script>
+</body>
+</html>
