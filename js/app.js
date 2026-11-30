@@ -92,7 +92,6 @@ const store = {
 
 const state = {
 	system: store.get('system', 'wheatstone'),
-	fingers: store.get('fingers', {}),
 	styles: store.get('styles', {}),
 	sound: store.get('sound', true),
 	instrument: store.get('instrument', 'harmonica'),
@@ -122,7 +121,7 @@ function currentStyle() {
 }
 
 function fingerOf(button) {
-	return state.fingers[button.id] ?? DEFAULT_FINGERS[button.side][button.col - 1];
+	return DEFAULT_FINGERS[button.side][button.col - 1];
 }
 
 // A finger that covers two or more columns in a row has to stretch to the outermost one.
@@ -425,11 +424,10 @@ function renderKeyboard(buttons) {
 			const keys = buttons
 				.filter((b) => b.side === s && b.row === row)
 				.map(
-					(b) => `<button type="button" class="key row-${row}" data-btn="${b.id}" title="${ROW_LABELS[row]}, column ${b.col}. Click to change finger.">
+					(b) => `<div class="key row-${row}" data-btn="${b.id}" title="${ROW_LABELS[row]}, column ${b.col}">
 						<span class="k-half k-push" data-midi="${b.pushMidi}">${label(b.push)}</span>
 						<span class="k-half k-pull" data-midi="${b.pullMidi}">${label(b.pull)}</span>
-						<span class="k-finger">${fingerOf(b)}${isReach(b, buttons) ? '′' : ''}</span>
-					</button>`
+					</div>`
 				)
 				.join('');
 			return `<div class="krow krow-${row}">${keys}</div>`;
@@ -539,7 +537,7 @@ function voiceChord(raw) {
 		chord = octaveChord(raw);
 		voicings = chordVoicings(chord, state.buttons, fingerOf, reach);
 	}
-	// The saved choice names its buttons, so it survives a change of system or fingers when the buttons still fit.
+	// The saved choice names its buttons, so it survives a change of system when the buttons still fit.
 	const saved = voicings.findIndex((v) => voicingKey(v.notes) === state.chordPicks[chord.name]);
 	const pick = saved >= 0 ? saved : defaultPick(chord, voicings);
 	return { ...chord, raw, voicings, pick, voicing: voicings.length ? voicings[pick % voicings.length] : null };
@@ -576,7 +574,7 @@ function renderChordList() {
 	$('#play-list').disabled = empty;
 	$('#clear-list').hidden = empty;
 	$('#chord-list').innerHTML = empty
-		? '<p class="empty">Click + on a chord above to add it here. Build a progression, for example G, C, G, D, and play it.</p>'
+		? `<p class="empty">Click <span class="chord-sample" role="img" aria-label="plus">${ICONS.plus}</span> on a chord above to add it here. Build a progression, for example G, C, G, D, and play it.</p>`
 		: chordRowsHtml($('#chord-list'), state.list, 'l', 'list');
 }
 
@@ -1340,11 +1338,6 @@ function init() {
 		forgetChoices();
 		render();
 	});
-	$('#reset-fingers')?.addEventListener('click', () => {
-		state.fingers = {};
-		store.set('fingers', state.fingers);
-		render();
-	});
 
 	if (PAGE === 'chords') {
 		initChordsPage();
@@ -1541,17 +1534,6 @@ function initTabEvents() {
 		(el) => el.dataset.btn && highlight(el.dataset.btn, el.dataset.dir, false)
 	);
 	playOnHover($('#keyboard'), '.k-half', (el) => el.classList.add('active'), (el) => el.classList.remove('active'));
-
-	$('#keyboard').addEventListener('click', (e) => {
-		const el = e.target.closest('.key');
-		if (!el) {
-			return;
-		}
-		const button = state.buttons.find((b) => b.id === el.dataset.btn);
-		state.fingers[button.id] = (fingerOf(button) % 4) + 1;
-		store.set('fingers', state.fingers);
-		render();
-	});
 }
 
 function initPin() {

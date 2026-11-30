@@ -73,7 +73,7 @@ function headerHtml(page) {
 				<fieldset class="settings-reset">
 					<legend>Reset</legend>
 					<button type="button" id="reset-all" class="reset-all">Reset all settings</button>
-					<p class="hint">Deletes every saved choice on this device, including your tune and fingers.</p>
+					<p class="hint">Deletes every saved choice on this device, including your tunes and My library.</p>
 				</fieldset>
 			</div>
 		</div>
@@ -105,8 +105,7 @@ function keyboardHtml() {
 				${PIN_ICON}<span class="pin-label">Pin</span>
 			</button>
 		</div>
-		<p class="hint controls">Top half of each button: push. Bottom half: pull. Badge: finger. Click a button to change its finger.
-			<button type="button" id="reset-fingers" class="link">Reset fingers</button></p>
+		<p class="hint controls">Top half of each button: push. Bottom half: pull.</p>
 	</div>
 	<div id="keyboard"></div>`;
 }

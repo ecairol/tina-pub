@@ -1234,7 +1234,6 @@ body[data-palette="purple-teal"] {
 	padding: 0;
 	overflow: visible;
 	position: relative;
-	cursor: pointer;
 	font-size: 0.8rem;
 	font-weight: 600;
 	color: var(--ink);
@@ -1243,10 +1242,6 @@ body[data-palette="purple-teal"] {
 
 .key.row-acc {
 	border-style: dashed;
-}
-
-.key:hover {
-	border-color: var(--ink);
 }
 
 .k-half {
@@ -1269,21 +1264,6 @@ body[data-palette="purple-teal"] {
 	background: var(--highlight);
 }
 
-.k-finger {
-	position: absolute;
-	top: -7px;
-	right: -7px;
-	min-width: 20px;
-	height: 20px;
-	padding: 0 4px;
-	border-radius: 10px;
-	background: var(--ink);
-	color: var(--bg);
-	font-size: 0.7rem;
-	font-weight: 800;
-	display: grid;
-	place-items: center;
-}
 
 .key.hl-push .k-push,
 .key.hl-pull .k-pull {
@@ -1826,7 +1806,8 @@ body.no-concertina .measure.chord {
 .chord-next,
 .chord-play,
 .chord-add,
-.chord-remove {
+.chord-remove,
+.chord-sample {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -1842,6 +1823,12 @@ body.no-concertina .measure.chord {
 	font-weight: 600;
 	cursor: pointer;
 	transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.chord-sample {
+	vertical-align: middle;
+	margin: 0 0.15rem;
+	cursor: default;
 }
 
 .chord-next:hover,
