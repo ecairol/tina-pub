@@ -85,7 +85,7 @@ function aboutHtml() {
 		<form method="dialog" class="about-close-form"><button class="about-close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
 		<img src="/img/about.jpg" width="160" height="160" alt="The author plays the guitar while three kids dance.">
 		<h2 id="about-title">About me</h2>
-		<p>I’m a musician and software developer from Costa Rica. I have played the Anglo concertina for more than 5 years.</p>
+		<p>I’m a musician and software developer from Costa Rica. I’ve been playing the Anglo concertina for 7+ years.</p>
 		<p>I made Tina Pub for people who teach themselves, like me. Less time looking for the right button, more time playing.</p>
 		<p>Tina Pub is free. If it helps you, buy me a pint! Every pint goes into my savings for a better concertina.</p>
 		<a class="pint" href="${PINT_URL}" target="_blank" rel="noopener">${PINT_ICON}Buy me a pint</a>
