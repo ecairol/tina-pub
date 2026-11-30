@@ -49,25 +49,28 @@
 				<div>
 					<h2 id="tune-title"></h2>
 					<p id="tune-meta" class="meta"></p>
-					<div class="segmented controls tune-fingering" role="radiogroup" aria-label="Fingering">
+					<div class="segmented controls tune-fingering concertina-only" role="radiogroup" aria-label="Fingering">
 						<label><input type="radio" name="fingering" value="along"><span>Along the rows</span></label>
 						<label><input type="radio" name="fingering" value="across"><span>Across the rows</span></label>
 					</div>
 				</div>
 				<div class="sheet-tools">
-					<div class="legend">
+					<fieldset class="legend concertina-only">
+						<legend>Legend</legend>
+						<span class="lg"><b class="hand-L">L</b> Left hand</span>
+						<span class="lg"><b class="hand-R">R</b> Right hand</span>
+						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
 						<span class="lg" id="legend-push"></span>
 						<span class="lg" id="legend-pull"></span>
-						<span class="lg" id="legend-fingers">1 index · 2 middle · 3 ring · 4 pinky</span>
-					</div>
+					</fieldset>
 				</div>
 			</div>
-			<p class="hint controls">Click a note to try the next button for it. The small number shows how many buttons play that note.
+			<p class="hint controls concertina-only">Click a note, or anywhere in its column, to move it to another button. The ↻ icon marks notes that more than one button can play.
 				<button type="button" id="reset-choices" class="link">Reset choices</button></p>
 			<div id="output"></div>
 		</section>
 
-		<section class="keyboard-wrap" id="keyboard-wrap"></section>
+		<section class="keyboard-wrap concertina-only" id="keyboard-wrap"></section>
 	</main>
 
 	<script type="module" src="js/app.js"></script>

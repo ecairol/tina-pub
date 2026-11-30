@@ -6,6 +6,9 @@ const PAGES = [
 
 const SYSTEM_OPTIONS = '<option value="wheatstone">Wheatstone</option><option value="jeffries">Jeffries</option>';
 
+const GEAR_ICON =
+	'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 const PIN_ICON =
 	'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 
@@ -13,10 +16,10 @@ function headerHtml(page) {
 	const nav = PAGES.map((p) => `<a href="${p.href}"${p.id === page ? ' aria-current="page"' : ''}>${p.label}</a>`).join('');
 	return `<div class="topbar-inner">
 		<h1>Concertina Pub</h1>
-		<nav class="nav">${nav}</nav>
+		<nav class="nav" aria-label="Pages">${nav}</nav>
 		<span class="sound-hint">Click anywhere to enable sound</span>
 		<div class="settings">
-			<button type="button" id="settings-toggle" class="settings-toggle" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+			<button type="button" id="settings-toggle" class="settings-toggle" aria-expanded="false" aria-controls="settings-panel">${GEAR_ICON}<span>Settings</span></button>
 			<div id="settings-panel" class="settings-panel" hidden>
 				<fieldset>
 					<legend>System</legend>
@@ -35,7 +38,7 @@ function headerHtml(page) {
 					<legend>Push / pull</legend>
 					<label class="check"><input type="radio" name="dir-style" value="arrows"> Arrows (→← push, ←→ pull)</label>
 					<label class="check"><input type="radio" name="dir-style" value="words"> Words (PUSH, PULL)</label>
-					<label class="check"><input type="radio" name="dir-style" value="none"> Only note (no fingers, no push/pull)</label>
+					<label class="check"><input type="radio" name="dir-style" value="none"> I don’t do squeezeboxes, sir.</label>
 				</fieldset>
 				<fieldset>
 					<legend>Sound</legend>

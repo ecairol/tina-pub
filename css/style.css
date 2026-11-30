@@ -5,6 +5,7 @@
 	--ink: #1f1d1a;
 	--muted: #77716a;
 	--line: #e3ded4;
+	--control-line: #b8b0a2;
 	--panel: #eeebe4;
 	--lane-line: #cdc6b8;
 	--accent: #1f56c4;
@@ -172,18 +173,38 @@ textarea {
 	text-decoration: underline;
 }
 
+/* A classic fieldset box, one legend item per line. */
 .legend {
 	display: flex;
-	gap: 0.5rem;
-	flex-wrap: wrap;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0;
+	padding: 0.2rem 0.8rem 0.5rem;
+	border: 2px groove var(--line);
+	border-radius: 4px;
 	font-size: 0.8rem;
 }
 
-.lg {
-	padding: 0.15rem 0.5rem;
-	border-radius: 99px;
-	background: var(--bg);
+.legend[hidden] {
+	display: none;
+}
+
+.legend legend {
+	padding: 0 0.3rem;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 	color: var(--muted);
+}
+
+.lg {
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.lg b {
+	font: 700 0.85rem var(--mono);
 }
 
 /* Tablature: one system per visual row, three lanes per measure. */
@@ -269,6 +290,12 @@ textarea {
 	display: flex;
 	align-items: center;
 	min-width: 0;
+	pointer-events: none;
+}
+
+/* The cell lets clicks through to the column behind it. Only the card takes them. */
+.cell .card {
+	pointer-events: auto;
 }
 
 .hold {
@@ -291,9 +318,26 @@ textarea {
 	border: 1px solid #d6cfc2;
 	border-radius: 6px;
 	position: relative;
-	cursor: pointer;
+	cursor: default;
 	user-select: none;
 	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+.card.clickable,
+.col-hit {
+	cursor: pointer;
+}
+
+.col-hit {
+	border-radius: 4px;
+}
+
+.col-hit:hover {
+	background: rgba(31, 86, 196, 0.06);
+}
+
+body.no-concertina .concertina-only {
+	display: none;
 }
 
 .card:hover {
@@ -304,6 +348,32 @@ textarea {
 .card.picked {
 	border-color: var(--accent);
 	box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Joined cards: the 4px gap between two cells is bridged so the cards read as one push or pull block. */
+.card.join-r {
+	border-right-color: transparent;
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.card.join-l {
+	border-left-color: transparent;
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.card.join-r::after {
+	content: "";
+	position: absolute;
+	top: -1px;
+	bottom: -1px;
+	left: 100%;
+	width: 6px;
+	border-top: 1px solid #d6cfc2;
+	border-bottom: 1px solid #d6cfc2;
+	background: var(--paper);
+	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
 }
 
 .card.missing {
@@ -355,10 +425,14 @@ textarea {
 
 .alts {
 	position: absolute;
-	top: 1px;
-	right: 3px;
-	font-size: 0.5rem;
+	top: 2px;
+	right: 2px;
+	display: flex;
 	color: var(--muted);
+}
+
+.card.clickable:hover .alts {
+	color: var(--accent);
 }
 
 .cell-rest {
@@ -637,13 +711,29 @@ body[data-palette="purple-teal"] {
 }
 
 .settings-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
 	font: inherit;
 	font-weight: 600;
+	color: var(--ink);
 	padding: 0.35rem 0.8rem;
-	border: 1px solid var(--line);
+	border: 1px solid var(--control-line);
 	border-radius: 6px;
 	background: var(--paper);
 	cursor: pointer;
+}
+
+.settings-toggle:hover {
+	border-color: var(--ink);
+}
+
+.settings-toggle svg {
+	transition: transform 0.3s ease;
+}
+
+.settings-toggle[aria-expanded="true"] svg {
+	transform: rotate(60deg);
 }
 
 .settings-toggle[aria-expanded="true"] {
@@ -729,26 +819,45 @@ body[data-palette="purple-teal"] {
 
 .nav {
 	display: flex;
-	gap: 0.25rem;
+	gap: 2px;
 	margin-right: auto;
+	padding: 3px;
+	border: 1px solid var(--control-line);
+	border-radius: 8px;
+	background: var(--bg);
 }
 
 .nav a {
-	color: var(--muted);
+	color: var(--ink);
 	text-decoration: none;
-	padding: 0.3rem 0.7rem;
-	border-radius: 6px;
+	text-align: center;
+	padding: 0.3rem 0.9rem;
+	border-radius: 5px;
 	font-weight: 600;
 }
 
 .nav a:hover {
-	color: var(--ink);
-	background: var(--bg);
+	background: var(--paper);
+	box-shadow: 0 0 0 1px var(--line);
 }
 
 .nav a[aria-current="page"] {
-	color: var(--ink);
-	background: var(--bg);
+	color: var(--paper);
+	background: var(--ink);
+	box-shadow: none;
+}
+
+.nav a:focus-visible,
+.settings-toggle:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+	.nav a {
+		flex: 1;
+		padding: 0.3rem 0.5rem;
+	}
 }
 
 .practice-controls {

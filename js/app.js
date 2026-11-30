@@ -21,13 +21,15 @@ const DIR_LABELS = {
 
 const noteOnly = () => state.dirStyle === 'none';
 
-// The inside of a card: the small note name, the hand and finger (L1, R4′), and the bellows direction.
-// "Only note" shows the note alone, but chord cards keep the hand and finger so the learner knows how to hold the chord.
+const CYCLE_ICON =
+	'<svg viewBox="0 0 24 24" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
+
+// The inside of a card: the small note name, the hand and finger (L1, R4′), and the bellows direction. "Only note" shows the note alone.
 function cardBody(name, finger, reach, side, dir) {
 	const pitch = `<span class="pitch">${pitchHtml(name)}</span>`;
 	const handFinger = `<span class="tab"><span class="hand-${side}">${side}</span>${finger}${reach ? REACH_MARK : ''}</span>`;
 	if (noteOnly()) {
-		return PAGE === 'chords' && finger ? pitch + handFinger : `<span class="note-only">${pitchHtml(name)}</span>`;
+		return `<span class="note-only">${pitchHtml(name)}</span>`;
 	}
 	return `${pitch}${handFinger}<span class="dir dir-${state.dirStyle}">${DIR_LABELS[state.dirStyle][dir]}</span>`;
 }
@@ -72,6 +74,8 @@ const state = {
 	palette: store.get('palette', 'blue-green'),
 	dirStyle: store.get('dirStyle', 'arrows'),
 	overrides: new Map(),
+	locked: new Map(),
+	choiceKey: null,
 	result: [],
 	index: new Map(),
 	notes: [],
@@ -140,6 +144,56 @@ function transition(a, b, style) {
 }
 
 // Viterbi over each run of playable notes: pick the button sequence with the lowest total cost.
+// Choices are saved per page, system and tune as "button:dir:midi" for each note index.
+// On load a saved choice applies only when that note still has the same pitch and the button still plays it.
+const choiceKey = () => `${PAGE}|${state.system}|${state.title}|${state.notes.length}`;
+
+function clearChoices() {
+	state.overrides.clear();
+	state.locked.clear();
+	state.choiceKey = null;
+}
+
+function forgetChoices() {
+	const all = store.get('choices', {});
+	delete all[choiceKey()];
+	store.set('choices', all);
+	clearChoices();
+}
+
+function saveChoices() {
+	const encode = (map) =>
+		Object.fromEntries(
+			[...map].flatMap(([i, j]) => {
+				const midi = state.notes[i]?.midi;
+				const option = state.index.get(midi)?.[j];
+				return option ? [[i, `${option.button.id}:${option.dir}:${midi}`]] : [];
+			})
+		);
+	const all = store.get('choices', {});
+	all[state.choiceKey] = { picked: encode(state.overrides), locked: encode(state.locked) };
+	store.set('choices', all);
+}
+
+function loadChoices() {
+	state.overrides.clear();
+	state.locked.clear();
+	state.choiceKey = choiceKey();
+	const saved = store.get('choices', {})[state.choiceKey];
+	const decode = (entries, map) => {
+		for (const [i, code] of Object.entries(entries || {})) {
+			const [id, dir, midi] = code.split(':');
+			const note = state.notes[i];
+			const j = note && note.midi === Number(midi) ? state.index.get(note.midi).findIndex((o) => o.button.id === id && o.dir === dir) : -1;
+			if (j >= 0) {
+				map.set(Number(i), j);
+			}
+		}
+	};
+	decode(saved?.picked, state.overrides);
+	decode(saved?.locked, state.locked);
+}
+
 function solve(notes, index, style) {
 	const result = new Array(notes.length).fill(null);
 	let run = [];
@@ -147,7 +201,8 @@ function solve(notes, index, style) {
 	const decode = (ids) => {
 		const cand = ids.map((i) => {
 			const all = index.get(notes[i].midi);
-			return state.overrides.has(i) ? [all[state.overrides.get(i) % all.length]] : all;
+			const fixed = state.overrides.has(i) ? state.overrides.get(i) : state.locked.get(i);
+			return fixed === undefined ? all : [all[fixed % all.length]];
 		});
 		let cost = cand[0].map((o) => staticCost(o, style));
 		const back = [];
@@ -251,7 +306,30 @@ function pitchHtml(name) {
 	return `${name.letter}${name.acc}<sub>${name.octave}</sub>`;
 }
 
-function cellHtml(item, col) {
+// Neighbour cards in the same lane and bellows direction join into one block. "Only note" keeps them apart.
+const joinsCards = () => !noteOnly();
+
+function joinClass(left, right) {
+	return joinsCards() ? `${left ? ' join-l' : ''}${right ? ' join-r' : ''}` : '';
+}
+
+// A card joins the next one when no hold line sits between them.
+function tuneJoins(items) {
+	const key = (item) => {
+		const choice = item.type === 'note' && state.result[item.idx];
+		return choice ? `${choice.button.row}:${choice.dir}` : null;
+	};
+	return items.map((item, i) => {
+		const k = key(item);
+		const prev = items[i - 1];
+		const next = items[i + 1];
+		const left = Boolean(k && prev && colWidth(prev) === CARD + 4 && key(prev) === k);
+		const right = Boolean(k && next && colWidth(item) === CARD + 4 && key(next) === k);
+		return joinClass(left, right);
+	});
+}
+
+function cellHtml(item, col, join = '') {
 	const hold = item.dur > 1 ? '<span class="hold"></span>' : '';
 	if (item.type === 'rest') {
 		return `<div class="cell cell-rest" style="grid-column:${col};grid-row:1/-1"><span class="rest-mark">rest</span></div>`;
@@ -259,24 +337,32 @@ function cellHtml(item, col) {
 	const choice = state.result[item.idx];
 	const pitch = `<span class="pitch">${pitchHtml(item.name)}</span>`;
 	if (!choice) {
+		const missing = noteOnly() ? '' : ' missing';
 		return `<div class="cell" style="grid-column:${col};grid-row:1/-1">
-			<span class="card missing" data-midi="${item.midi}" title="No button plays this note">${noteOnly() ? cardBody(item.name) : `${pitch}<span class="tab">?</span>`}</span>${hold}</div>`;
+			<span class="card${missing}" data-midi="${item.midi}" title="${noteOnly() ? '' : 'No button plays this note'}">${noteOnly() ? cardBody(item.name) : `${pitch}<span class="tab">?</span>`}</span>${hold}</div>`;
 	}
 	const { button, dir, finger, reach } = choice;
-	const options = state.index.get(item.midi);
-	const alts = options.length > 1 ? `<span class="alts">${options.length}</span>` : '';
+	if (noteOnly()) {
+		return `<div class="cell" style="grid-column:${col};grid-row:${LANE[button.row]}">
+			<span class="card" data-i="${item.idx}" data-btn="${button.id}" data-dir="${dir}" data-midi="${item.midi}">${cardBody(item.name)}</span>${hold}</div>`;
+	}
+	const count = state.index.get(item.midi).length;
+	const cycles = count > 1;
 	const picked = state.overrides.has(item.idx) ? ' picked' : '';
-	const title = `${ROW_LABELS[button.row]}, column ${button.col}, ${dir}. ${options.length > 1 ? 'Click for another button.' : ''}`;
-	return `<div class="cell" style="grid-column:${col};grid-row:${LANE[button.row]}">
-		<span class="card${picked}" data-i="${item.idx}" data-btn="${button.id}" data-dir="${dir}" data-midi="${item.midi}" title="${title}">
-			${cardBody(item.name, finger, reach, button.side, dir)}${alts}
+	const title = `${ROW_LABELS[button.row]}, column ${button.col}, ${dir}.${cycles ? ` ${count} buttons play this note. Click for another.` : ''}`;
+	// The whole column behind the card is a click target too, so the learner can click any lane to move the note.
+	const hit = cycles ? `<div class="col-hit" data-i="${item.idx}" style="grid-column:${col};grid-row:1/-1" title="Click to use another button"></div>` : '';
+	return `${hit}<div class="cell" style="grid-column:${col};grid-row:${LANE[button.row]}">
+		<span class="card${picked}${join}${cycles ? ' clickable' : ''}" data-i="${item.idx}" data-btn="${button.id}" data-dir="${dir}" data-midi="${item.midi}" title="${title}">
+			${cardBody(item.name, finger, reach, button.side, dir)}${cycles ? `<span class="alts">${CYCLE_ICON}</span>` : ''}
 		</span>${hold}</div>`;
 }
 
 function measureHtml(m) {
 	const cols = m.items.map((item) => `${colWidth(item)}px`).join(' ');
 	const lanes = [1, 2, 3].map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
-	const cells = m.items.map((item, i) => cellHtml(item, i + 1)).join('');
+	const joins = tuneJoins(m.items);
+	const cells = m.items.map((item, i) => cellHtml(item, i + 1, joins[i])).join('');
 	const ending = m.ending ? `<span class="ending">${esc(m.ending)}.</span>` : '';
 	const cls = ['measure', m.repStart && 'rep-start', m.repEnd && 'rep-end'].filter(Boolean).join(' ');
 	return `<div class="${cls}" style="grid-template-columns:${cols}">${ending}${lanes}${cells}</div>`;
@@ -335,6 +421,9 @@ function renderTab() {
 	const style = STYLES[currentStyle()];
 	state.index = buildIndex(state.buttons, style);
 	state.notes = tune.notes;
+	if (choiceKey() !== state.choiceKey) {
+		loadChoices();
+	}
 	state.result = solve(tune.notes, state.index, style);
 
 	const missing = state.result.filter((r) => r === null).length;
@@ -373,12 +462,15 @@ function chordHtml(chord, ref, kind) {
 		return `<div class="measure chord" data-chord="${ref}" style="grid-template-columns:${CHORD_MIN}px">${head}${lanes}
 			<div class="cell cell-rest" style="grid-column:1;grid-row:1/-1"><span class="rest-mark">No way to play this chord in one direction</span></div></div>`;
 	}
-	const cells = chord.voicing.notes
+	const notes = chord.voicing.notes;
+	const sameRow = (a, b) => Boolean(a && b && a.button.row === b.button.row && a.dir === b.dir);
+	const cells = notes
 		.map((n, k) => {
+			const join = joinClass(sameRow(notes[k - 1], n), sameRow(n, notes[k + 1]));
 			const pitch = buttonPitch(n.dir === 'push' ? n.button.push : n.button.pull);
 			const title = `${ROW_LABELS[n.button.row]}, column ${n.button.col}, ${n.dir}`;
 			return `<div class="cell" style="grid-column:${k + 1};grid-row:${LANE[n.button.row]}">
-				<span class="card" data-chord="${ref}" data-n="${k}" data-btn="${n.button.id}" data-dir="${n.dir}" data-midi="${n.midi}" title="${title}">
+				<span class="card${join}${total > 1 ? ' clickable' : ''}" data-chord="${ref}" data-n="${k}" data-btn="${n.button.id}" data-dir="${n.dir}" data-midi="${n.midi}" title="${title}">
 					${cardBody(pitch, n.finger, n.reach, n.button.side, n.dir)}
 				</span></div>`;
 		})
@@ -441,9 +533,7 @@ function render() {
 	const words = state.dirStyle === 'words';
 	$('#legend-push').textContent = words ? 'PUSH = close' : `${DIR_LABELS.arrows.push} close (push)`;
 	$('#legend-pull').textContent = words ? 'PULL = open' : `${DIR_LABELS.arrows.pull} open (pull)`;
-	for (const id of ['#legend-push', '#legend-pull', '#legend-fingers']) {
-		$(id).hidden = noteOnly() && !(PAGE === 'chords' && id === '#legend-fingers');
-	}
+	document.body.classList.toggle('no-concertina', noteOnly());
 	if (PAGE === 'chords') {
 		renderChords();
 	} else {
@@ -884,7 +974,7 @@ function init() {
 		select.addEventListener('change', (e) => {
 			state.system = e.target.value;
 			systemSelects.forEach((other) => (other.value = state.system));
-			state.overrides.clear();
+			clearChoices();
 			store.set('system', state.system);
 			stopPlayback();
 			render();
@@ -892,8 +982,8 @@ function init() {
 	});
 	document.querySelectorAll('input[name="fingering"]').forEach((radio) =>
 		radio.addEventListener('change', (e) => {
+			forgetChoices();
 			state.styles[state.title] = e.target.value;
-			state.overrides.clear();
 			store.set('styles', state.styles);
 			render();
 		})
@@ -914,7 +1004,7 @@ function init() {
 	});
 
 	$('#reset-choices')?.addEventListener('click', () => {
-		state.overrides.clear();
+		forgetChoices();
 		render();
 	});
 	$('#reset-fingers').addEventListener('click', () => {
@@ -938,7 +1028,7 @@ function init() {
 		$('#pattern').value = store.get('practicePattern', PATTERNS[0].id);
 		for (const id of ['#scale', '#octaves', '#pattern']) {
 			$(id).addEventListener('change', () => {
-				state.overrides.clear();
+				clearChoices();
 				store.set('practiceScale', $('#scale').value);
 				store.set('practiceOctaves', Number($('#octaves').value));
 				store.set('practicePattern', $('#pattern').value);
@@ -954,7 +1044,7 @@ function init() {
 			clearTimeout(timer);
 			timer = setTimeout(() => {
 				stopPlayback();
-				state.overrides.clear();
+				clearChoices();
 				store.set('abc', $('#abc').value);
 				render();
 			}, 250);
@@ -978,8 +1068,8 @@ function init() {
 	});
 
 	$('#output').addEventListener('click', (e) => {
-		const el = e.target.closest('.card[data-i]');
-		if (!el) {
+		const el = e.target.closest('.card[data-i], .col-hit');
+		if (!el || noteOnly()) {
 			return;
 		}
 		const i = Number(el.dataset.i);
@@ -988,7 +1078,14 @@ function init() {
 			return;
 		}
 		const current = all.indexOf(state.result[i]);
+		// Lock every other note to its current button, so the click changes this card only.
+		state.result.forEach((choice, k) => {
+			if (choice && k !== i && !state.overrides.has(k)) {
+				state.locked.set(k, state.index.get(state.notes[k].midi).indexOf(choice));
+			}
+		});
 		state.overrides.set(i, (current + 1) % all.length);
+		saveChoices();
 		render();
 		const again = document.querySelector(`.card[data-i="${i}"]`);
 		if (again) {
@@ -1091,7 +1188,7 @@ function initPin() {
 	const wrap = $('.keyboard-wrap');
 	const button = $('#pin-keyboard');
 	const reserveSpace = () => {
-		document.body.style.paddingBottom = wrap.classList.contains('pinned') ? `${wrap.offsetHeight + 24}px` : '';
+		document.body.style.paddingBottom = wrap.classList.contains('pinned') && wrap.offsetHeight ? `${wrap.offsetHeight + 24}px` : '';
 	};
 	const apply = (pinned) => {
 		wrap.classList.toggle('pinned', pinned);
