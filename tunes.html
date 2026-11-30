@@ -53,7 +53,10 @@
 
 		<section class="sheet" hidden>
 			<div class="sheet-head">
-				<h2 id="tune-title"></h2>
+				<div class="title-row">
+					<h2 id="tune-title"></h2>
+					<button type="button" id="star" class="star-toggle" aria-pressed="false" aria-label="Save to My library" title="Save to My library"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.75" stroke-linejoin="miter" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.85-4.8 4.55 1.2 6.5L12 17.5l-5.8 3.15 1.2-6.5-4.8-4.55 6.55-.85z"/></svg></button>
+				</div>
 				<div class="tune-line controls practice-controls">
 					<label class="field bare"><span>Tempo</span><input type="number" id="tempo" min="30" max="240" step="5" value="80" aria-describedby="tempo-unit"><span id="tempo-unit" class="unit">BPM</span></label>
 					<div class="play-group">
@@ -94,6 +97,15 @@
 			<p>Paste a link from The Session or a tune in ABC notation to get a tab for the 30-button C/G Anglo concertina, with the button, the finger and the bellows direction for each note. Then play along at your own tempo.</p>
 		</div>
 	</main>
+
+	<dialog id="library-full" class="about notice" aria-labelledby="library-full-title">
+		<h2 id="library-full-title">Your library is full</h2>
+		<p>You can save 5 tunes for now. We are working on a paid plan that saves more.</p>
+		<form method="dialog" class="notice-actions">
+			<a href="/library" class="link">Open My library</a>
+			<button class="load-btn">OK</button>
+		</form>
+	</dialog>
 
 	<script type="module" src="/js/app.js"></script>
 </body>

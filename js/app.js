@@ -482,6 +482,7 @@ function renderTab() {
 	}
 	if (PAGE === 'tunes') {
 		$('.sheet').hidden = !tune.notes.length;
+		updateStar();
 	}
 	$('#output').innerHTML = tune.notes.length ? renderTune(tune) : '<p class="empty">Paste ABC notation to see the tablature.</p>';
 }
@@ -582,6 +583,10 @@ function renderChordList() {
 function render() {
 	state.buttons = buildButtons(SYSTEMS[state.system]);
 	document.body.dataset.palette = state.palette;
+	if (PAGE === 'library') {
+		renderLibrary();
+		return;
+	}
 	const words = state.dirStyle === 'words';
 	$('#legend-push').innerHTML = words ? 'PUSH = close' : `${ARROWS.push} close (push)`;
 	$('#legend-pull').innerHTML = words ? 'PULL = open' : `${ARROWS.pull} open (pull)`;
@@ -886,8 +891,11 @@ async function flashChord(ref) {
 	flashTimer = setTimeout(clearPlayHighlight, 1400);
 }
 
+// The hint shows only after a mouse hover finds the sound still locked, and hides once sound works.
 function updateSoundHint() {
-	document.body.classList.toggle('audio-locked', state.sound && !audio.isReady());
+	if (!state.sound || audio.isReady()) {
+		document.body.classList.remove('audio-locked');
+	}
 }
 
 function preloadSamples() {
@@ -918,6 +926,9 @@ function playOnHover(container, selector, onEnter, onLeave) {
 		last = el;
 		if (el) {
 			if (state.sound && !player.active) {
+				if (!audio.isReady() && matchMedia('(hover: hover)').matches) {
+					document.body.classList.add('audio-locked');
+				}
 				audio.play(Number(el.dataset.midi));
 			}
 			if (onEnter) {
@@ -1119,6 +1130,122 @@ async function loadTuneUrl() {
 	}
 }
 
+const LIBRARY_LIMIT = 5;
+const REMOVE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+
+const hashText = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7).toString(36);
+
+// The tune on the Tunes page as a library entry: a Session setting, or pasted ABC.
+function currentEntry() {
+	const abc = $('#abc').value.trim();
+	if (!abc || !state.tune?.notes.length) {
+		return null;
+	}
+	const session = store.get('sessionTune', null);
+	const index = session ? session.settings.findIndex((x) => x.id === session.current) : -1;
+	if (index >= 0 && settingAbc(session, session.settings[index]) === abc) {
+		const setting = session.settings[index];
+		const meta = [session.type && session.type[0].toUpperCase() + session.type.slice(1), `Setting ${index + 1}`, keyField(setting.key), 'The Session'];
+		return { id: `session:${setting.id}`, title: session.name, meta: meta.filter(Boolean).join(' · '), url: tuneUrl(session, setting) };
+	}
+	const meta = [state.tune.key && `Key: ${state.tune.key}`, state.tune.meter, 'ABC'];
+	return { id: `abc:${hashText(abc)}`, title: state.title, meta: meta.filter(Boolean).join(' · '), abc };
+}
+
+function updateStar() {
+	const entry = currentEntry();
+	const saved = !!entry && store.get('library', []).some((x) => x.id === entry.id);
+	const star = $('#star');
+	star.setAttribute('aria-pressed', String(saved));
+	star.title = saved ? 'Remove from My library' : 'Save to My library';
+	star.setAttribute('aria-label', star.title);
+}
+
+// Counts each device that reaches the limit once, as a view of /e/library-full in Spacefast stats.
+function reportLibraryFull() {
+	if (store.get('libraryFullSent', false)) {
+		return;
+	}
+	store.set('libraryFullSent', true);
+	fetch('/e/library-full', { cache: 'no-store', keepalive: true }).catch(() => {});
+}
+
+function toggleStar() {
+	const entry = currentEntry();
+	if (!entry) {
+		return;
+	}
+	const library = store.get('library', []);
+	const index = library.findIndex((x) => x.id === entry.id);
+	if (index >= 0) {
+		library.splice(index, 1);
+	} else if (library.length >= LIBRARY_LIMIT) {
+		reportLibraryFull();
+		$('#library-full').showModal();
+		return;
+	} else {
+		library.push({ ...entry, added: Date.now() });
+	}
+	store.set('library', library);
+	updateStar();
+}
+
+// Opens a library entry that the Library page sent with ?saved=<id>.
+function openSavedTune() {
+	const params = new URLSearchParams(location.search);
+	const id = params.get('saved');
+	if (!id) {
+		return;
+	}
+	history.replaceState(null, '', location.pathname);
+	const entry = store.get('library', []).find((x) => x.id === id);
+	if (entry?.url) {
+		setTuneSource('url');
+		$('#tune-url').value = entry.url;
+		loadTuneUrl();
+	} else if (entry?.abc) {
+		setTuneSource('abc');
+		showSessionTune(null);
+		$('#abc').value = entry.abc;
+		store.set('abc', entry.abc);
+	}
+}
+
+function renderLibrary() {
+	const library = store.get('library', []);
+	const list = $('#library-list');
+	list.innerHTML = '';
+	for (const entry of library) {
+		const li = document.createElement('li');
+		const link = document.createElement('a');
+		link.className = 'library-tune';
+		link.href = `/tunes?saved=${encodeURIComponent(entry.id)}`;
+		link.append(Object.assign(document.createElement('b'), { textContent: entry.title }), Object.assign(document.createElement('span'), { textContent: entry.meta }));
+		const remove = document.createElement('button');
+		remove.type = 'button';
+		remove.className = 'library-remove';
+		remove.dataset.id = entry.id;
+		remove.title = `Remove ${entry.title}`;
+		remove.setAttribute('aria-label', remove.title);
+		remove.innerHTML = REMOVE_ICON;
+		li.append(link, remove);
+		list.append(li);
+	}
+	list.hidden = !library.length;
+	$('#library-empty').hidden = library.length > 0;
+	$('#library-count').textContent = library.length ? `${library.length} of ${LIBRARY_LIMIT} tunes saved on this device.` : '';
+}
+
+function initLibraryPage() {
+	$('#library-list').addEventListener('click', (e) => {
+		const button = e.target.closest('.library-remove');
+		if (button) {
+			store.set('library', store.get('library', []).filter((x) => x.id !== button.dataset.id));
+			renderLibrary();
+		}
+	});
+}
+
 function initTuneSource() {
 	setTuneSource(store.get('tuneSource', 'url'));
 	document.querySelectorAll('input[name="source"]').forEach((input) => input.addEventListener('change', () => setTuneSource(input.value)));
@@ -1145,7 +1272,13 @@ function initTuneSource() {
 	if (saved) {
 		$('#tune-url').value = tuneUrl(saved);
 		showSessionTune(saved, saved.current);
-	}
+	}	$('#star').addEventListener('click', toggleStar);
+	$('#library-full').addEventListener('click', (e) => {
+		if (e.target === e.currentTarget) {
+			e.currentTarget.close();
+		}
+	});
+	openSavedTune();
 }
 
 function init() {
@@ -1207,7 +1340,7 @@ function init() {
 		forgetChoices();
 		render();
 	});
-	$('#reset-fingers').addEventListener('click', () => {
+	$('#reset-fingers')?.addEventListener('click', () => {
 		state.fingers = {};
 		store.set('fingers', state.fingers);
 		render();
@@ -1236,6 +1369,8 @@ function init() {
 				render();
 			});
 		}
+	} else if (PAGE === 'library') {
+		initLibraryPage();
 	} else {
 		initPlayControls('tuneTempo');
 		initSkipCountdown();
@@ -1268,7 +1403,7 @@ function init() {
 		resizeTimer = setTimeout(render, 150);
 	});
 
-	$('#output').addEventListener('click', (e) => {
+	$('#output')?.addEventListener('click', (e) => {
 		const el = e.target.closest('.card[data-i], .col-hit');
 		if (!el || noteOnly()) {
 			return;
@@ -1297,24 +1432,9 @@ function init() {
 		}
 	});
 
-	playOnHover(
-		$('#output'),
-		'.card[data-midi]',
-		(el) => el.dataset.btn && highlight(el.dataset.btn, el.dataset.dir, true),
-		(el) => el.dataset.btn && highlight(el.dataset.btn, el.dataset.dir, false)
-	);
-	playOnHover($('#keyboard'), '.k-half', (el) => el.classList.add('active'), (el) => el.classList.remove('active'));
-
-	$('#keyboard').addEventListener('click', (e) => {
-		const el = e.target.closest('.key');
-		if (!el) {
-			return;
-		}
-		const button = state.buttons.find((b) => b.id === el.dataset.btn);
-		state.fingers[button.id] = (fingerOf(button) % 4) + 1;
-		store.set('fingers', state.fingers);
-		render();
-	});
+	if (PAGE !== 'library') {
+		initTabEvents();
+	}
 
 	const theme = store.get('theme', 'light');
 	document.documentElement.dataset.theme = theme;
@@ -1413,8 +1533,32 @@ function init() {
 	render();
 }
 
+function initTabEvents() {
+	playOnHover(
+		$('#output'),
+		'.card[data-midi]',
+		(el) => el.dataset.btn && highlight(el.dataset.btn, el.dataset.dir, true),
+		(el) => el.dataset.btn && highlight(el.dataset.btn, el.dataset.dir, false)
+	);
+	playOnHover($('#keyboard'), '.k-half', (el) => el.classList.add('active'), (el) => el.classList.remove('active'));
+
+	$('#keyboard').addEventListener('click', (e) => {
+		const el = e.target.closest('.key');
+		if (!el) {
+			return;
+		}
+		const button = state.buttons.find((b) => b.id === el.dataset.btn);
+		state.fingers[button.id] = (fingerOf(button) % 4) + 1;
+		store.set('fingers', state.fingers);
+		render();
+	});
+}
+
 function initPin() {
 	const wrap = $('.keyboard-wrap');
+	if (!wrap) {
+		return;
+	}
 	const button = $('#pin-keyboard');
 	const reserveSpace = () => {
 		document.body.style.paddingBottom = wrap.classList.contains('pinned') && wrap.offsetHeight ? `${wrap.offsetHeight + 24}px` : '';

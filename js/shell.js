@@ -2,6 +2,7 @@ const PAGES = [
 	{ id: 'scales', href: '/', label: 'Scales' },
 	{ id: 'chords', href: '/chords', label: 'Chords' },
 	{ id: 'tunes', href: '/tunes', label: 'Tunes' },
+	{ id: 'library', href: '/library', label: 'Library' },
 ];
 
 const PINT_URL = 'https://ko-fi.com/tinapub';
@@ -113,5 +114,8 @@ function keyboardHtml() {
 export function renderShell(page) {
 	document.querySelector('#topbar').innerHTML = headerHtml(page);
 	document.body.insertAdjacentHTML('beforeend', aboutHtml());
-	document.querySelector('#keyboard-wrap').innerHTML = keyboardHtml();
+	const keyboard = document.querySelector('#keyboard-wrap');
+	if (keyboard) {
+		keyboard.innerHTML = keyboardHtml();
+	}
 }
