@@ -36,16 +36,21 @@ function headerHtml(page) {
 					<button type="button" id="settings-close" class="about-close" aria-label="Close settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 				</div>
 				<fieldset>
-					<legend>Theme</legend>
-					<div class="segmented theme-choice" role="radiogroup" aria-label="Theme">
-						<label><input type="radio" name="theme" value="light"><span>Light</span></label>
-						<label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
-						<label><input type="radio" name="theme" value="pub"><span>Pub</span></label>
-					</div>
-				</fieldset>
-				<fieldset>
 					<legend>System</legend>
 					<select id="system" class="system-select">${SYSTEM_OPTIONS}</select>
+				</fieldset>
+				<fieldset>
+					<legend>Notation</legend>
+					<label class="check"><input type="radio" name="dir-style" value="arrows"> Arrows (→← push, ←→ pull)</label>
+					<label class="check"><input type="radio" name="dir-style" value="words"> Words (PUSH, PULL)</label>
+					<label class="check"><input type="radio" name="dir-style" value="none"> I don’t do squeezeboxes, sir.</label>
+				</fieldset>
+				<fieldset>
+					<legend>Sound</legend>
+					<label class="check"><input type="checkbox" id="sound"> Play notes on hover</label>
+					<label class="check"><input type="radio" name="instrument" value="harmonica"> Harmonica</label>
+					<label class="check"><input type="radio" name="instrument" value="musyngkite"> Accordion (MusyngKite)</label>
+					<label class="check"><input type="radio" name="instrument" value="bandoneon"> Bandoneon</label>
 				</fieldset>
 				<fieldset>
 					<legend>Hand colors</legend>
@@ -57,17 +62,12 @@ function headerHtml(page) {
 						<span class="swatch" style="--a:#7a3db8;--b:#0e8585"></span> Purple (L) + Teal (R)</label>
 				</fieldset>
 				<fieldset>
-					<legend>Push / pull</legend>
-					<label class="check"><input type="radio" name="dir-style" value="arrows"> Arrows (→← push, ←→ pull)</label>
-					<label class="check"><input type="radio" name="dir-style" value="words"> Words (PUSH, PULL)</label>
-					<label class="check"><input type="radio" name="dir-style" value="none"> I don’t do squeezeboxes, sir.</label>
-				</fieldset>
-				<fieldset>
-					<legend>Sound</legend>
-					<label class="check"><input type="checkbox" id="sound"> Play notes on hover</label>
-					<label class="check"><input type="radio" name="instrument" value="harmonica"> Harmonica</label>
-					<label class="check"><input type="radio" name="instrument" value="musyngkite"> Accordion (MusyngKite)</label>
-					<label class="check"><input type="radio" name="instrument" value="bandoneon"> Bandoneon</label>
+					<legend>Theme</legend>
+					<div class="segmented theme-choice" role="radiogroup" aria-label="Theme">
+						<label><input type="radio" name="theme" value="light"><span>Light</span></label>
+						<label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+						<label><input type="radio" name="theme" value="pub"><span>Pub</span></label>
+					</div>
 				</fieldset>
 				<fieldset class="settings-reset">
 					<legend>Reset</legend>

@@ -4,6 +4,7 @@ import { SYSTEMS, ROWS, ROW_LABELS, DEFAULT_FINGERS, buildButtons } from './layo
 import * as audio from './audio.js';
 import { SCALES, DEFAULT_SCALE, PATTERNS, scaleAbc } from './scales.js';
 import { EXAMPLES } from './examples.js';
+import { parseTuneUrl, fetchTune, settingAbc, tuneUrl, keyField } from './thesession.js';
 import { keyChords, chordVoicings, openChord, octaveChord, defaultPick, voicingKey } from './chords.js';
 import { renderShell } from './shell.js';
 
@@ -611,6 +612,7 @@ function setPlayButton(playing, label) {
 		button.setAttribute('aria-pressed', String(playing));
 		button.querySelector('.play-label').textContent = label;
 	}
+	updateStopAll();
 }
 
 function stopPlayback() {
@@ -630,6 +632,21 @@ function stopPlayback() {
 function setActive(on) {
 	player.active = on;
 	document.body.classList.toggle('is-playing', on);
+	updateStopAll();
+}
+
+// The floating Stop shows only while the pressed Play button is not fully on screen.
+function updateStopAll() {
+	const pressed = document.querySelector('.play-toggle[aria-pressed="true"]');
+	let offscreen = true;
+	if (pressed) {
+		const rect = pressed.getBoundingClientRect();
+		const top = $('.topbar')?.getBoundingClientRect().bottom ?? 0;
+		const pinned = $('.keyboard-wrap.pinned');
+		const bottom = pinned ? pinned.getBoundingClientRect().top : window.innerHeight;
+		offscreen = rect.top < top || rect.bottom > bottom;
+	}
+	document.body.classList.toggle('stop-offscreen', offscreen);
 }
 
 function keepVisible(el) {
@@ -1029,6 +1046,98 @@ function saveChordList() {
 	renderChordList();
 }
 
+function setTuneSource(source) {
+	$('#source-url').hidden = source !== 'url';
+	$('#source-abc').hidden = source !== 'abc';
+	document.querySelector(`input[name="source"][value="${source}"]`).checked = true;
+	store.set('tuneSource', source);
+}
+
+function urlStatus(text, { error = false, tune, setting } = {}) {
+	const status = $('#url-status');
+	status.classList.toggle('is-error', error);
+	status.textContent = text;
+	if (tune) {
+		const a = document.createElement('a');
+		a.href = tuneUrl(tune, setting);
+		a.target = '_blank';
+		a.rel = 'noopener';
+		a.textContent = 'The Session';
+		status.append(a, '.');
+	}
+}
+
+// Shows the loaded tune in the setting select and the status line, or clears both.
+function showSessionTune(tune, settingId) {
+	const select = $('#tune-setting');
+	$('.setting-field').hidden = !tune || tune.settings.length < 2;
+	if (!tune) {
+		store.set('sessionTune', null);
+		$('#tune-url').value = '';
+		urlStatus('Paste the link of a tune page on thesession.org. The app loads its ABC notation.');
+		return;
+	}
+	const setting = tune.settings.find((x) => x.id === settingId) || tune.settings[0];
+	select.innerHTML = '';
+	tune.settings.forEach((x, i) => {
+		const label = [`${i + 1}`, keyField(x.key), [x.member, x.year].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+		select.add(new Option(label, x.id, false, x.id === setting.id));
+	});
+	const kind = tune.type ? `, a ${tune.type}` : '';
+	const count = tune.settings.length === 1 ? '1 setting' : `${tune.settings.length} settings`;
+	urlStatus(`${tune.name}${kind}. ${count} on `, { tune, setting });
+	return setting;
+}
+
+function loadSetting(tune, settingId) {
+	const setting = showSessionTune(tune, settingId);
+	store.set('sessionTune', { ...tune, current: setting.id });
+	$('#abc').value = settingAbc(tune, setting);
+	$('#abc').dispatchEvent(new Event('input'));
+}
+
+let tuneRequest;
+async function loadTuneUrl() {
+	const ref = parseTuneUrl($('#tune-url').value);
+	if (!ref) {
+		urlStatus('Paste a link to a tune on thesession.org, for example https://thesession.org/tunes/475.', { error: true });
+		return;
+	}
+	tuneRequest?.abort();
+	const request = (tuneRequest = new AbortController());
+	urlStatus('Loading the tune…');
+	try {
+		const tune = await fetchTune(ref.id, request.signal);
+		loadSetting(tune, ref.setting);
+	} catch (err) {
+		if (err.name === 'AbortError') {
+			return;
+		}
+		urlStatus(err.message === 'not-found' ? 'The Session has no tune at this link. Check the number in the link.' : 'The tune did not load. Check your connection, or paste the ABC notation instead.', { error: true });
+	}
+}
+
+function initTuneSource() {
+	setTuneSource(store.get('tuneSource', 'url'));
+	document.querySelectorAll('input[name="source"]').forEach((input) => input.addEventListener('change', () => setTuneSource(input.value)));
+	$('#url-form').addEventListener('submit', (e) => {
+		e.preventDefault();
+		loadTuneUrl();
+	});
+	$('#tune-url').addEventListener('paste', () => setTimeout(loadTuneUrl));
+	$('#tune-setting').addEventListener('change', () => {
+		const tune = store.get('sessionTune', null);
+		if (tune) {
+			loadSetting(tune, Number($('#tune-setting').value));
+		}
+	});
+	const saved = store.get('sessionTune', null);
+	if (saved) {
+		$('#tune-url').value = tuneUrl(saved);
+		showSessionTune(saved, saved.current);
+	}
+}
+
 function init() {
 	renderShell(PAGE);
 	$('#sound').checked = state.sound;
@@ -1067,6 +1176,17 @@ function init() {
 		stopPlayback();
 	};
 	$('#stop-all').addEventListener('click', stopAll);
+	let stopFrame;
+	const queueStopCheck = () => {
+		if (player.active && !stopFrame) {
+			stopFrame = requestAnimationFrame(() => {
+				stopFrame = null;
+				updateStopAll();
+			});
+		}
+	};
+	window.addEventListener('scroll', queueStopCheck, { passive: true });
+	window.addEventListener('resize', queueStopCheck);
 	document.addEventListener('keydown', (e) => {
 		if (e.key === 'Escape') {
 			stopAll();
@@ -1121,6 +1241,7 @@ function init() {
 		});
 		document.querySelectorAll('.example').forEach((btn) =>
 			btn.addEventListener('click', () => {
+				showSessionTune(null);
 				$('#abc').value = EXAMPLES[btn.dataset.example];
 				$('#abc').dispatchEvent(new Event('input'));
 			})
@@ -1129,6 +1250,7 @@ function init() {
 		if (saved) {
 			$('#abc').value = saved;
 		}
+		initTuneSource();
 	}
 
 	let resizeTimer;
