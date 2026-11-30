@@ -10,36 +10,28 @@
 	<header class="topbar controls" id="topbar"></header>
 
 	<main>
-		<section class="input controls practice-controls">
-			<label class="field">
-				<span>Key</span>
-				<select id="chord-key"></select>
-			</label>
-			<label class="field">
-				<span>Chords</span>
-				<select id="chord-set">
-					<option value="main">Main 3</option>
-					<option value="all">All major and minor</option>
-				</select>
-			</label>
-			<label class="field">
-				<span>Play as</span>
-				<select id="chord-style">
-					<option value="block">Together</option>
-					<option value="arpeggio">Arpeggio</option>
-				</select>
-			</label>
-			<label class="field">
-				<span>Tempo</span>
-				<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
-				<span id="tempo-unit" class="unit">BPM</span>
-			</label>
-			<button type="button" id="play" class="play-toggle" aria-pressed="false">
-				<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
-				<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
-				<span class="play-label">Play</span>
-			</button>
-			<p class="hint input-help">Pick a key to see its chords. Each box is one chord: press all its buttons together, in the same bellows direction.</p>
+		<section class="input controls practice-controls practice-controls-compact">
+			<div class="music-fields">
+				<label class="field">
+					<span>Key</span>
+					<select id="chord-key"></select>
+				</label>
+				<label class="field">
+					<span>Chords</span>
+					<select id="chord-set">
+						<option value="main">Main 3</option>
+						<option value="all">All major and minor</option>
+					</select>
+				</label>
+				<label class="field">
+					<span>Play as</span>
+					<select id="chord-style">
+						<option value="block">Together</option>
+						<option value="arpeggio">Arpeggio</option>
+					</select>
+				</label>
+			</div>
+			<p class="hint input-help">Pick a key to see its chords. Each box is one chord: press all its buttons together, in the same bellows direction. Add chords to My chords to play them as a progression.</p>
 		</section>
 
 		<section class="sheet">
@@ -47,17 +39,53 @@
 				<div>
 					<h2 id="tune-title"></h2>
 					<p id="tune-meta" class="meta"></p>
+					<div class="segmented controls tune-fingering" role="radiogroup" aria-label="Chord notes">
+						<label><input type="radio" name="chord-voicing" value="full"><span>Full chords</span></label>
+						<label><input type="radio" name="chord-voicing" value="open"><span>Without thirds</span></label>
+					</div>
 				</div>
 				<div class="sheet-tools">
 					<div class="legend">
 						<span class="lg" id="legend-push"></span>
 						<span class="lg" id="legend-pull"></span>
-						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
+						<span class="lg" id="legend-fingers">1 index · 2 middle · 3 ring · 4 pinky</span>
 					</div>
 				</div>
 			</div>
-			<p class="hint controls">Click ↻ or a note to see another way to play a chord. Click ▶ to hear one chord.</p>
+			<p class="hint controls">Click ↻ or a note to see another way to play a chord. Click ▶ to hear one chord. Click + to add a chord to your list.</p>
 			<div id="output"></div>
+		</section>
+
+		<section class="sheet chord-list-wrap" aria-labelledby="list-title">
+			<div class="sheet-head">
+				<div>
+					<h2 id="list-title">My chords</h2>
+					<p id="list-meta" class="meta"></p>
+				</div>
+				<div class="list-tools">
+					<div class="music-fields controls">
+						<label class="field">
+							<span>Meter</span>
+							<select id="chord-meter"></select>
+						</label>
+						<label class="field">
+							<span>Tempo</span>
+							<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
+							<span id="tempo-unit" class="unit">BPM</span>
+						</label>
+					</div>
+					<button type="button" id="clear-list" class="link">Clear list</button>
+					<div class="play-group">
+						<button type="button" id="play-list" class="play-toggle" aria-pressed="false">
+							<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+							<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
+							<span class="play-label">Play list</span>
+						</button>
+						<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+					</div>
+				</div>
+			</div>
+			<div id="chord-list"></div>
 		</section>
 
 		<section class="keyboard-wrap" id="keyboard-wrap"></section>

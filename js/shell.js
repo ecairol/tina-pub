@@ -35,10 +35,7 @@ function headerHtml(page) {
 					<legend>Push / pull</legend>
 					<label class="check"><input type="radio" name="dir-style" value="arrows"> Arrows (→← push, ←→ pull)</label>
 					<label class="check"><input type="radio" name="dir-style" value="words"> Words (PUSH, PULL)</label>
-				</fieldset>
-				<fieldset>
-					<legend>Display</legend>
-					<label class="check"><input type="checkbox" id="show-names"> Note names</label>
+					<label class="check"><input type="radio" name="dir-style" value="none"> Only note (no fingers, no push/pull)</label>
 				</fieldset>
 				<fieldset>
 					<legend>Sound</legend>

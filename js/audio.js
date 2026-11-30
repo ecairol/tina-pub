@@ -83,7 +83,7 @@ export function stop() {
 }
 
 // Starts all notes at the same moment and cuts any notes that still sound.
-export function playChord(midis, length = 0.5) {
+export function playChord(midis, length = 0.5, gain = 1) {
 	if (!isReady() || !midis.length) {
 		return;
 	}
@@ -94,7 +94,7 @@ export function playChord(midis, length = 0.5) {
 		}
 		const t = ctx.currentTime;
 		release(t);
-		const level = 0.8 / Math.sqrt(midis.length);
+		const level = (0.8 * gain) / Math.sqrt(midis.length);
 		for (const buffer of loaded.filter(Boolean)) {
 			const src = ctx.createBufferSource();
 			src.buffer = buffer;

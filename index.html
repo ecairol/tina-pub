@@ -11,32 +11,36 @@
 
 	<main>
 		<section class="input controls practice-controls">
-			<label class="field">
-				<span>Scale</span>
-				<select id="scale"></select>
-			</label>
-			<label class="field">
-				<span>Pattern</span>
-				<select id="pattern"></select>
-			</label>
-			<label class="field">
-				<span>Octaves</span>
-				<select id="octaves">
-					<option value="1">1</option>
-					<option value="2">2</option>
-				</select>
-			</label>
-			<label class="field">
-				<span>Tempo</span>
-				<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
-				<span id="tempo-unit" class="unit">BPM</span>
-			</label>
-			<button type="button" id="play" class="play-toggle" aria-pressed="false">
-				<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
-				<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
-				<span class="play-label">Play</span>
-			</button>
-			<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+			<div class="music-fields">
+				<label class="field">
+					<span>Scale</span>
+					<select id="scale"></select>
+				</label>
+				<label class="field">
+					<span>Pattern</span>
+					<select id="pattern"></select>
+				</label>
+				<label class="field">
+					<span>Octaves</span>
+					<select id="octaves">
+						<option value="1">1</option>
+						<option value="2">2</option>
+					</select>
+				</label>
+				<label class="field">
+					<span>Tempo</span>
+					<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
+					<span id="tempo-unit" class="unit">BPM</span>
+				</label>
+			</div>
+			<div class="play-group">
+				<button type="button" id="play" class="play-toggle" aria-pressed="false">
+					<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+					<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
+					<span class="play-label">Play</span>
+				</button>
+				<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+			</div>
 			<p class="hint input-help">Pick a scale to practice. The scale goes up and then down, from the lowest tonic that the instrument plays comfortably.</p>
 		</section>
 
@@ -45,19 +49,16 @@
 				<div>
 					<h2 id="tune-title"></h2>
 					<p id="tune-meta" class="meta"></p>
-					<label class="field controls tune-fingering">
-						<span>Fingering</span>
-						<select id="style">
-							<option value="along">Along the rows</option>
-							<option value="across">Across the rows</option>
-						</select>
-					</label>
+					<div class="segmented controls tune-fingering" role="radiogroup" aria-label="Fingering">
+						<label><input type="radio" name="fingering" value="along"><span>Along the rows</span></label>
+						<label><input type="radio" name="fingering" value="across"><span>Across the rows</span></label>
+					</div>
 				</div>
 				<div class="sheet-tools">
 					<div class="legend">
 						<span class="lg" id="legend-push"></span>
 						<span class="lg" id="legend-pull"></span>
-						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
+						<span class="lg" id="legend-fingers">1 index · 2 middle · 3 ring · 4 pinky</span>
 					</div>
 				</div>
 			</div>

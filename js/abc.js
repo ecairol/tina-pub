@@ -1,3 +1,5 @@
+import { meterInfo } from './meter.js';
+
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const LETTER_FIFTHS = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 };
 const MODE_OFFSET = { maj: 0, ion: 0, mix: -1, dor: -2, m: -3, min: -3, aeo: -3, phr: -4, loc: -5, lyd: 1 };
@@ -33,13 +35,27 @@ function parseLength(numStr, slashes, denStr) {
 	return num / den;
 }
 
+function parseFraction(text) {
+	const m = text.match(/^\s*(\d+)\s*\/\s*(\d+)/);
+	return m ? Number(m[1]) / Number(m[2]) : null;
+}
+
+function parseTempo(value) {
+	const m = value.match(/(\d+)\s*\/\s*(\d+)\s*=\s*(\d+)/);
+	if (m) {
+		return { unit: Number(m[1]) / Number(m[2]), bpm: Number(m[3]) };
+	}
+	const plain = value.match(/^\s*(\d+)\s*$/);
+	return plain ? { unit: null, bpm: Number(plain[1]) } : null;
+}
+
 function noteName(letter, alter, octave) {
 	const acc = { 2: '𝄪', 1: '♯', 0: '', '-1': '♭', '-2': '𝄫' }[alter] ?? '';
 	return { letter, acc, octave };
 }
 
 export function parseABC(text) {
-	const tune = { title: '', key: '', meter: '', lines: [], notes: [] };
+	const tune = { title: '', key: '', meter: '', unit: null, tempo: null, lines: [], notes: [] };
 	const st = { keySig: {}, barAcc: {}, tupletLeft: 0, tupletFactor: 1, brokenNext: 1 };
 
 	for (const raw of text.replace(/\r/g, '').split('\n')) {
@@ -57,10 +73,19 @@ export function parseABC(text) {
 				st.keySig = keySignature(value);
 			} else if (name === 'M') {
 				tune.meter = value;
+			} else if (name === 'L') {
+				tune.unit = parseFraction(value);
+			} else if (name === 'Q') {
+				tune.tempo = parseTempo(value);
 			}
 			continue;
 		}
 		tune.lines.push(parseMusicLine(line, st, tune.notes));
+	}
+	// ABC default unit: 1/16 for meters shorter than 3/4, else 1/8.
+	tune.unit ??= (meterInfo(tune.meter)?.bar ?? 1) < 0.75 ? 1 / 16 : 1 / 8;
+	if (tune.tempo && tune.tempo.unit === null) {
+		tune.tempo.unit = tune.unit;
 	}
 	return tune;
 }

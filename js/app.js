@@ -1,9 +1,10 @@
 import { parseABC } from './abc.js';
+import { METERS, DEFAULT_METER, meterInfo, meterOrDefault, beatLabel, accent, countInBeats, chordBar } from './meter.js';
 import { SYSTEMS, ROWS, ROW_LABELS, DEFAULT_FINGERS, buildButtons } from './layouts.js';
 import * as audio from './audio.js';
 import { SCALES, DEFAULT_SCALE, PATTERNS, scaleAbc } from './scales.js';
 import { EXAMPLES } from './examples.js';
-import { keyChords, chordVoicings } from './chords.js';
+import { keyChords, chordVoicings, openChord, defaultPick, voicingKey } from './chords.js';
 import { renderShell } from './shell.js';
 
 const PAGE = document.body.dataset.page || 'tunes';
@@ -15,7 +16,21 @@ const STYLES = {
 const DIR_LABELS = {
 	arrows: { push: '→←', pull: '←→' },
 	words: { push: 'PUSH', pull: 'PULL' },
+	none: { push: '', pull: '' },
 };
+
+const noteOnly = () => state.dirStyle === 'none';
+
+// The inside of a card: the small note name, the hand and finger (L1, R4′), and the bellows direction.
+// "Only note" shows the note alone, but chord cards keep the hand and finger so the learner knows how to hold the chord.
+function cardBody(name, finger, reach, side, dir) {
+	const pitch = `<span class="pitch">${pitchHtml(name)}</span>`;
+	const handFinger = `<span class="tab"><span class="hand-${side}">${side}</span>${finger}${reach ? REACH_MARK : ''}</span>`;
+	if (noteOnly()) {
+		return PAGE === 'chords' && finger ? pitch + handFinger : `<span class="note-only">${pitchHtml(name)}</span>`;
+	}
+	return `${pitch}${handFinger}<span class="dir dir-${state.dirStyle}">${DIR_LABELS[state.dirStyle][dir]}</span>`;
+}
 const LANE = { acc: 1, C: 2, G: 3 };
 
 // Pixel sizes. They must match the card and measure sizes in style.css.
@@ -52,7 +67,6 @@ const state = {
 	system: store.get('system', 'wheatstone'),
 	fingers: store.get('fingers', {}),
 	styles: store.get('styles', {}),
-	showNames: store.get('showNames', true),
 	sound: store.get('sound', true),
 	instrument: store.get('instrument', 'harmonica'),
 	palette: store.get('palette', 'blue-green'),
@@ -62,9 +76,13 @@ const state = {
 	index: new Map(),
 	notes: [],
 	title: '',
+	tune: null,
 	buttons: [],
 	chords: [],
-	chordPicks: new Map(),
+	chordPicks: store.get('chordPicks', {}),
+	chordVoicings: store.get('chordVoicings', {}),
+	chordList: store.get('chordList', []),
+	list: [],
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -185,6 +203,7 @@ function buildMeasures(tokens) {
 			const opensRepeat = t.text.endsWith(':');
 			if (cur.items.length) {
 				cur.repEnd = closesRepeat;
+				cur.endBar = t.text;
 				measures.push(cur);
 			} else if (closesRepeat && measures.length) {
 				measures[measures.length - 1].repEnd = true;
@@ -241,7 +260,7 @@ function cellHtml(item, col) {
 	const pitch = `<span class="pitch">${pitchHtml(item.name)}</span>`;
 	if (!choice) {
 		return `<div class="cell" style="grid-column:${col};grid-row:1/-1">
-			<span class="card missing" data-midi="${item.midi}" title="No button plays this note">${pitch}<span class="tab">?</span></span>${hold}</div>`;
+			<span class="card missing" data-midi="${item.midi}" title="No button plays this note">${noteOnly() ? cardBody(item.name) : `${pitch}<span class="tab">?</span>`}</span>${hold}</div>`;
 	}
 	const { button, dir, finger, reach } = choice;
 	const options = state.index.get(item.midi);
@@ -250,7 +269,7 @@ function cellHtml(item, col) {
 	const title = `${ROW_LABELS[button.row]}, column ${button.col}, ${dir}. ${options.length > 1 ? 'Click for another button.' : ''}`;
 	return `<div class="cell" style="grid-column:${col};grid-row:${LANE[button.row]}">
 		<span class="card${picked}" data-i="${item.idx}" data-btn="${button.id}" data-dir="${dir}" data-midi="${item.midi}" title="${title}">
-			${pitch}<span class="tab">${finger}${reach ? REACH_MARK : ''}<span class="hand-${button.side}">${button.side}</span></span><span class="dir dir-${state.dirStyle}">${DIR_LABELS[state.dirStyle][dir]}</span>${alts}
+			${cardBody(item.name, finger, reach, button.side, dir)}${alts}
 		</span>${hold}</div>`;
 }
 
@@ -307,7 +326,12 @@ function practiceAbc(buttons) {
 
 function renderTab() {
 	const tune = parseABC(PAGE === 'scales' ? practiceAbc(state.buttons) : $('#abc').value);
+	const newTune = PAGE === 'tunes' && state.tune && (tune.title || 'Untitled') !== state.title;
+	state.tune = tune;
 	state.title = tune.title || 'Untitled';
+	if (PAGE === 'tunes') {
+		updateTempoUnit(tune, newTune);
+	}
 	const style = STYLES[currentStyle()];
 	state.index = buildIndex(state.buttons, style);
 	state.notes = tune.notes;
@@ -318,7 +342,10 @@ function renderTab() {
 	$('#tune-meta').textContent = [tune.key && `Key: ${tune.key}`, tune.meter && `Meter: ${tune.meter}`, `${tune.notes.length} notes`, missing && `${missing} not playable`]
 		.filter(Boolean)
 		.join(' · ');
-	$('#style').value = currentStyle();
+	const fingering = $(`input[name="fingering"][value="${currentStyle()}"]`);
+	if (fingering) {
+		fingering.checked = true;
+	}
 	$('#output').innerHTML = tune.notes.length ? renderTune(tune) : '<p class="empty">Paste ABC notation to see the tablature.</p>';
 }
 
@@ -330,15 +357,20 @@ function buttonPitch(name) {
 	return { letter: m[1], acc: { '#': '♯', b: '♭' }[m[2]] || '', octave: m[3] };
 }
 
-function chordHtml(chord) {
-	const c = chord.index;
+function chordHtml(chord, ref, kind) {
 	const total = chord.voicings.length;
-	const next = total > 1 ? `<button type="button" class="chord-next" data-chord="${c}" title="Another way to play ${chord.name}">↻ ${(chord.pick % total) + 1}/${total}</button>` : '';
-	const head = `<div class="chord-head"><span class="chord-name">${chord.name}</span><span class="chord-roman">${chord.roman}</span>${next}
-		<button type="button" class="chord-play" data-chord="${c}" aria-label="Play ${chord.name}">▶</button></div>`;
+	const next = total > 1 ? `<button type="button" class="chord-next" data-chord="${ref}" title="Another way to play ${chord.name}">↻ ${(chord.pick % total) + 1}/${total}</button>` : '';
+	const roman = kind === 'key' ? `<span class="chord-roman">${chord.roman}</span>` : '';
+	const edit =
+		kind === 'key'
+			? `<button type="button" class="chord-add" data-chord="${ref}" aria-label="Add ${chord.name} to my chords" title="Add to my chords">+</button>`
+			: `<button type="button" class="chord-remove" data-chord="${ref}" aria-label="Remove ${chord.name} from my chords" title="Remove">×</button>`;
+	const title = chord.open ? ` title="Root and fifth, no third"` : '';
+	const head = `<div class="chord-head"><span class="chord-name"${title}>${chord.name}</span>${roman}${next}
+		<span class="chord-actions">${edit}<button type="button" class="chord-play" data-chord="${ref}" aria-label="Play ${chord.name}">▶</button></span></div>`;
 	const lanes = [1, 2, 3].map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
 	if (!chord.voicing) {
-		return `<div class="measure chord" data-chord="${c}" style="grid-template-columns:${CHORD_MIN}px">${head}${lanes}
+		return `<div class="measure chord" data-chord="${ref}" style="grid-template-columns:${CHORD_MIN}px">${head}${lanes}
 			<div class="cell cell-rest" style="grid-column:1;grid-row:1/-1"><span class="rest-mark">No way to play this chord in one direction</span></div></div>`;
 	}
 	const cells = chord.voicing.notes
@@ -346,39 +378,72 @@ function chordHtml(chord) {
 			const pitch = buttonPitch(n.dir === 'push' ? n.button.push : n.button.pull);
 			const title = `${ROW_LABELS[n.button.row]}, column ${n.button.col}, ${n.dir}`;
 			return `<div class="cell" style="grid-column:${k + 1};grid-row:${LANE[n.button.row]}">
-				<span class="card" data-chord="${c}" data-n="${k}" data-btn="${n.button.id}" data-dir="${n.dir}" data-midi="${n.midi}" title="${title}">
-					<span class="pitch">${pitchHtml(pitch)}</span><span class="tab">${n.finger}${n.reach ? REACH_MARK : ''}<span class="hand-${n.button.side}">${n.button.side}</span></span><span class="dir dir-${state.dirStyle}">${DIR_LABELS[state.dirStyle][n.dir]}</span>
+				<span class="card" data-chord="${ref}" data-n="${k}" data-btn="${n.button.id}" data-dir="${n.dir}" data-midi="${n.midi}" title="${title}">
+					${cardBody(pitch, n.finger, n.reach, n.button.side, n.dir)}
 				</span></div>`;
 		})
 		.join('');
 	const cols = `repeat(${chord.voicing.notes.length}, ${CARD + 4}px)`;
-	return `<div class="measure chord" data-chord="${c}" style="grid-template-columns:${cols};min-width:${CHORD_MIN + MEASURE_EXTRA}px">${head}${lanes}${cells}</div>`;
+	return `<div class="measure chord" data-chord="${ref}" style="grid-template-columns:${cols};min-width:${CHORD_MIN + MEASURE_EXTRA}px">${head}${lanes}${cells}</div>`;
+}
+
+// Full chords or root and fifth only, saved per key like the fingering per tune.
+const chordVoicing = () => state.chordVoicings[$('#chord-key').value] || 'open';
+
+function voiceChord(raw) {
+	const chord = chordVoicing() === 'open' ? openChord(raw) : raw;
+	const voicings = chordVoicings(chord, state.buttons, fingerOf, (b) => isReach(b, state.buttons));
+	// The saved choice names its buttons, so it survives a change of system or fingers when the buttons still fit.
+	const saved = voicings.findIndex((v) => voicingKey(v.notes) === state.chordPicks[chord.name]);
+	const pick = saved >= 0 ? saved : defaultPick(chord, voicings);
+	return { ...chord, raw, voicings, pick, voicing: voicings.length ? voicings[pick % voicings.length] : null };
+}
+
+// Refs: "k3" is the fourth chord of the key, "l3" is the fourth chord of the list.
+function chordByRef(ref) {
+	return (ref[0] === 'l' ? state.list : state.chords)[Number(ref.slice(1))];
+}
+
+function chordRowsHtml(container, chords, prefix, kind) {
+	const items = chords.map((chord, k) => ({ chord, ref: `${prefix}${k}` }));
+	const rows = packRows([items], container.clientWidth - GUTTER, (item) => chordWidth(item.chord));
+	const gutter = `<div class="gutter">${ROWS.map((r) => `<span class="gutter-${r}">${ROW_LABELS[r]}</span>`).join('')}</div>`;
+	return rows
+		.map((row) => `<div class="system chord-system">${gutter}<div class="measures">${row.map((item) => chordHtml(item.chord, item.ref, kind)).join('')}</div></div>`)
+		.join('');
 }
 
 function renderChords() {
 	const scale = SCALES.find((s) => s.id === $('#chord-key').value) || SCALES.find((s) => s.id === DEFAULT_SCALE);
-	const reach = (b) => isReach(b, state.buttons);
-	state.chords = keyChords(scale.key, $('#chord-set').value).map((chord, index) => {
-		const voicings = chordVoicings(chord, state.buttons, fingerOf, reach);
-		const pick = state.chordPicks.get(chord.name) || 0;
-		return { ...chord, index, voicings, pick, voicing: voicings.length ? voicings[pick % voicings.length] : null };
-	});
+	state.chords = keyChords(scale.key, $('#chord-set').value).map(voiceChord);
 	state.title = `Chords in ${scale.label}`;
 	$('#tune-title').textContent = state.title;
 	$('#tune-meta').textContent = `${state.chords.length} chords · ${state.chords.map((c) => c.roman).join(' ')}`;
-	const avail = $('#output').clientWidth - GUTTER;
-	const rows = packRows([state.chords], avail, chordWidth);
-	const gutter = `<div class="gutter">${ROWS.map((r) => `<span class="gutter-${r}">${ROW_LABELS[r]}</span>`).join('')}</div>`;
-	$('#output').innerHTML = rows.map((row) => `<div class="system chord-system">${gutter}<div class="measures">${row.map(chordHtml).join('')}</div></div>`).join('');
+	$(`input[name="chord-voicing"][value="${chordVoicing()}"]`).checked = true;
+	$('#output').innerHTML = chordRowsHtml($('#output'), state.chords, 'k', 'key');
+	renderChordList();
+}
+
+function renderChordList() {
+	state.list = state.chordList.map(voiceChord);
+	const empty = !state.list.length;
+	$('#list-meta').textContent = state.list.map((c) => c.name).join(' · ');
+	$('#play-list').disabled = empty;
+	$('#clear-list').hidden = empty;
+	$('#chord-list').innerHTML = empty
+		? '<p class="empty">Click + on a chord above to add it here. Build a progression, for example G, C, G, D, and play it.</p>'
+		: chordRowsHtml($('#chord-list'), state.list, 'l', 'list');
 }
 
 function render() {
 	state.buttons = buildButtons(SYSTEMS[state.system]);
-	document.body.classList.toggle('hide-names', !state.showNames);
 	document.body.dataset.palette = state.palette;
 	const words = state.dirStyle === 'words';
 	$('#legend-push').textContent = words ? 'PUSH = close' : `${DIR_LABELS.arrows.push} close (push)`;
 	$('#legend-pull').textContent = words ? 'PULL = open' : `${DIR_LABELS.arrows.pull} open (pull)`;
+	for (const id of ['#legend-push', '#legend-pull', '#legend-fingers']) {
+		$(id).hidden = noteOnly() && !(PAGE === 'chords' && id === '#legend-fingers');
+	}
 	if (PAGE === 'chords') {
 		renderChords();
 	} else {
@@ -393,7 +458,7 @@ function highlight(id, dir, on) {
 	document.querySelectorAll(`.key[data-btn="${id}"]`).forEach((el) => el.classList.toggle(`hl-${dir}`, on));
 }
 
-const player = { timer: null, index: 0, steps: [] };
+const player = { timer: null, index: 0, steps: [], button: null };
 let flashTimer = null;
 
 function clearPlayHighlight() {
@@ -402,7 +467,7 @@ function clearPlayHighlight() {
 }
 
 function setPlayButton(playing, label) {
-	const button = $('#play');
+	const button = player.button || $('#play');
 	if (button) {
 		button.setAttribute('aria-pressed', String(playing));
 		button.querySelector('.play-label').textContent = label;
@@ -415,7 +480,11 @@ function stopPlayback() {
 	player.timer = null;
 	audio.stop();
 	clearPlayHighlight();
-	setPlayButton(false, 'Play');
+	document.querySelectorAll('.play-toggle').forEach((button) => {
+		button.setAttribute('aria-pressed', 'false');
+		button.querySelector('.play-label').textContent = button.dataset.label;
+	});
+	player.button = null;
 }
 
 function keepVisible(el) {
@@ -425,38 +494,134 @@ function keepVisible(el) {
 	if (rect.top < 80 || rect.bottom > bottom - 16) {
 		el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
 	}
-	const output = $('#output');
+	const output = el.closest('#output, #chord-list') || $('#output');
 	const box = output.getBoundingClientRect();
 	if (rect.left < box.left || rect.right > box.right) {
 		output.scrollBy({ left: rect.left - box.left - box.width / 2, behavior: 'smooth' });
 	}
 }
 
+// The meter that times playback on this page. Scales have none and play in 4/4 without accents.
+function currentMeter() {
+	if (PAGE === 'chords') {
+		return meterOrDefault($('#chord-meter').value);
+	}
+	return meterOrDefault(PAGE === 'tunes' ? state.tune?.meter : null);
+}
+
+const setTempoUnit = (m) => ($('#tempo-unit').textContent = `BPM (${beatLabel(m)})`);
+
+// Takes the Q: tempo when a new tune loads.
+function updateTempoUnit(tune, newTune) {
+	const m = meterOrDefault(tune.meter);
+	setTempoUnit(m);
+	if (newTune && tune.tempo) {
+		$('#tempo').value = String(Math.round((tune.tempo.bpm * tune.tempo.unit) / m.beat));
+		$('#tempo').dispatchEvent(new Event('change'));
+	}
+}
+
+const DOUBLE_BAR = /\|\]|\|\||\[\|/;
+
+// Unfolds repeats and 1st/2nd endings into the order the measures are played.
+function playOrder(measures) {
+	const order = [];
+	const done = new Set();
+	let start = 0;
+	let pass = 1;
+	let ending = '';
+	let firstLength = 0;
+	let count = 0;
+	const closeSection = (i) => {
+		pass = 1;
+		ending = '';
+		start = i + 1;
+	};
+	for (let i = 0; i < measures.length; i++) {
+		const m = measures[i];
+		if (m.repStart && pass === 1) {
+			start = i;
+		}
+		if (m.ending) {
+			ending = m.ending;
+			count = 0;
+		}
+		if (!ending || ending === String(pass)) {
+			order.push(m);
+		}
+		count++;
+		if (ending === '1') {
+			firstLength = count;
+		}
+		if (m.repEnd && !done.has(i)) {
+			done.add(i);
+			pass = 2;
+			ending = '';
+			i = start - 1;
+		} else if (m.repEnd && ending !== '1') {
+			closeSection(i);
+		} else if (ending && ending !== '1' && (DOUBLE_BAR.test(m.endBar || '') || measures[i + 1]?.repStart || count >= firstLength)) {
+			closeSection(i);
+		}
+	}
+	return order;
+}
+
+function tuneSteps(tune) {
+	const meter = meterOrDefault(tune.meter);
+	const accents = Boolean(meterInfo(tune.meter));
+	const measures = buildMeasures(tune.lines.flat());
+	const steps = [];
+	playOrder(measures).forEach((m, k) => {
+		const length = m.items.reduce((sum, item) => sum + item.dur * tune.unit, 0);
+		// A short measure that opens a section is a pickup, so its notes end on the bar line.
+		let pos = (k === 0 || m.repStart) && length < meter.bar - 1e-6 ? meter.bar - length : 0;
+		for (const item of m.items) {
+			const level = accents ? accent(pos, meter) : 1;
+			steps.push({
+				midis: item.type === 'note' ? [item.midi] : [],
+				beats: (item.dur * tune.unit) / meter.beat,
+				select: item.type === 'note' ? `.card[data-i="${item.idx}"]` : null,
+				level,
+			});
+			pos += item.dur * tune.unit;
+		}
+	});
+	return steps;
+}
+
 // A step sounds one note or one chord for a number of beats and lights up its cards.
+// On Chords, only My chords plays as a sequence. Each chord fills one bar of the meter.
 function buildSteps() {
 	if (PAGE !== 'chords') {
-		return state.notes.map((n, i) => ({ midis: [n.midi], beats: n.dur / 2, select: `.card[data-i="${i}"]` }));
+		return tuneSteps(state.tune);
 	}
 	const arpeggio = $('#chord-style').value === 'arpeggio';
-	const order = state.chords.map((c) => c.index);
-	if (order.length > 1) {
-		order.push(order[0]);
-	}
+	const meter = currentMeter();
+	const refs = state.list.map((_, k) => `l${k}`);
 	const steps = [];
-	for (const c of order) {
-		const voicing = state.chords[c].voicing;
+	for (const ref of refs) {
+		const voicing = chordByRef(ref).voicing;
 		if (!voicing) {
 			continue;
 		}
-		if (arpeggio) {
-			voicing.notes.forEach((n, k) => steps.push({ midis: [n.midi], beats: 0.5, select: `.card[data-chord="${c}"][data-n="${k}"]` }));
+		for (const hit of chordBar(meter, voicing.notes.length, arpeggio)) {
+			const one = hit.note !== null;
+			steps.push({
+				midis: one ? [voicing.notes[hit.note].midi] : voicing.notes.map((n) => n.midi),
+				beats: hit.beats,
+				level: hit.level,
+				select: one ? `.card[data-chord="${ref}"][data-n="${hit.note}"]` : `.card[data-chord="${ref}"]`,
+			});
 		}
-		steps.push({ midis: voicing.notes.map((n) => n.midi), beats: 2, select: `.card[data-chord="${c}"]` });
 	}
 	return steps;
 }
 
 function lightUp(select) {
+	if (!select) {
+		return;
+	}
 	const cards = [...document.querySelectorAll(select)];
 	cards.forEach((card) => {
 		card.classList.add('playing');
@@ -476,13 +641,15 @@ function playStep() {
 	}
 	const seconds = (step.beats * 60) / Number($('#tempo').value || 80);
 	lightUp(step.select);
-	audio.playChord(step.midis, Math.max(seconds * 0.92, 0.08));
+	audio.playChord(step.midis, Math.max(seconds * 0.92, 0.08), step.level);
 	player.index++;
 	player.timer = setTimeout(playStep, seconds * 1000);
 }
 
-async function startPlayback() {
+async function startPlayback(button = $('#play')) {
+	stopPlayback();
 	clearTimeout(flashTimer);
+	player.button = button;
 	setPlayButton(true, 'Loading…');
 	await audio.unlock();
 	updateSoundHint();
@@ -492,17 +659,17 @@ async function startPlayback() {
 		return;
 	}
 	setPlayButton(true, 'Stop');
-	if (PAGE === 'scales' && !$('#skip-countdown')?.checked && !(await countIn())) {
+	if (!$('#skip-countdown')?.checked && !(await countIn(PAGE === 'scales' ? 3 : countInBeats(currentMeter())))) {
 		return;
 	}
 	player.index = 0;
 	playStep();
 }
 
-const isPlaying = () => $('#play')?.getAttribute('aria-pressed') === 'true';
+const isPlaying = () => player.button?.getAttribute('aria-pressed') === 'true';
 
-// Shows 3, 2, 1 at the current tempo. Resolves false if the player stops during the count.
-function countIn() {
+// Counts down at the current tempo. Resolves false if the player stops during the count.
+function countIn(beats) {
 	const beat = 60000 / Number($('#tempo').value || 80);
 	const overlay = document.createElement('div');
 	overlay.className = 'countdown';
@@ -510,7 +677,7 @@ function countIn() {
 	overlay.setAttribute('aria-live', 'assertive');
 	document.body.append(overlay);
 	return new Promise((resolve) => {
-		let count = 3;
+		let count = beats;
 		const tick = () => {
 			if (!isPlaying()) {
 				overlay.remove();
@@ -530,15 +697,15 @@ function countIn() {
 	});
 }
 
-async function flashChord(c) {
-	const voicing = state.chords[c]?.voicing;
+async function flashChord(ref) {
+	const voicing = chordByRef(ref)?.voicing;
 	if (!voicing) {
 		return;
 	}
 	stopPlayback();
 	await audio.unlock();
 	updateSoundHint();
-	lightUp(`.card[data-chord="${c}"]`);
+	lightUp(`.card[data-chord="${ref}"]`);
 	audio.playChord(voicing.notes.map((n) => n.midi), 1.2);
 	clearTimeout(flashTimer);
 	flashTimer = setTimeout(clearPlayHighlight, 1400);
@@ -602,16 +769,24 @@ function groupedKeyOptions() {
 		.join('');
 }
 
-function initPlayControls() {
-	$('#tempo').value = String(store.get('practiceTempo', 80));
-	$('#tempo').addEventListener('change', () => store.set('practiceTempo', Number($('#tempo').value)));
-	$('#play').addEventListener('click', () => {
-		if ($('#play').getAttribute('aria-pressed') === 'true') {
-			stopPlayback();
-		} else {
-			startPlayback();
-		}
+function initPlayControls(tempoKey = 'practiceTempo') {
+	$('#tempo').value = String(store.get(tempoKey, 80));
+	$('#tempo').addEventListener('change', () => store.set(tempoKey, Number($('#tempo').value)));
+	document.querySelectorAll('.play-toggle').forEach((button) => {
+		button.dataset.label = button.querySelector('.play-label').textContent;
+		button.addEventListener('click', () => {
+			if (button.getAttribute('aria-pressed') === 'true') {
+				stopPlayback();
+			} else {
+				startPlayback(button);
+			}
+		});
 	});
+}
+
+function initSkipCountdown() {
+	$('#skip-countdown').checked = store.get('skipCountdown', false);
+	$('#skip-countdown').addEventListener('change', (e) => store.set('skipCountdown', e.target.checked));
 }
 
 function initChordsPage() {
@@ -622,6 +797,17 @@ function initChordsPage() {
 	}
 	$('#chord-set').value = store.get('chordSet', 'all');
 	$('#chord-style').value = store.get('chordStyle', 'block');
+	$('#chord-meter').innerHTML = METERS.map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
+	$('#chord-meter').value = store.get('chordMeter', DEFAULT_METER);
+	if (!$('#chord-meter').value) {
+		$('#chord-meter').value = DEFAULT_METER;
+	}
+	setTempoUnit(currentMeter());
+	$('#chord-meter').addEventListener('change', () => {
+		store.set('chordMeter', $('#chord-meter').value);
+		setTempoUnit(currentMeter());
+		stopPlayback();
+	});
 	for (const id of ['#chord-key', '#chord-set', '#chord-style']) {
 		$(id).addEventListener('change', () => {
 			store.set('chordKey', $('#chord-key').value);
@@ -631,27 +817,64 @@ function initChordsPage() {
 			render();
 		});
 	}
-	initPlayControls();
-	$('#output').addEventListener('click', (e) => {
-		const play = e.target.closest('.chord-play');
-		const next = e.target.closest('.chord-next, .card[data-chord]');
-		const target = play || next;
+	initPlayControls('chordTempo');
+	initSkipCountdown();
+	document.querySelector('main').addEventListener('click', (e) => {
+		const target = e.target.closest('.chord-play, .chord-next, .chord-add, .chord-remove, .card[data-chord]');
 		if (!target) {
 			return;
 		}
-		const c = Number(target.dataset.chord);
-		const chord = state.chords[c];
-		if (next && chord.voicings.length > 1) {
-			state.chordPicks.set(chord.name, (chord.pick + 1) % chord.voicings.length);
+		const ref = target.dataset.chord;
+		const chord = chordByRef(ref);
+		if (target.matches('.chord-add')) {
+			state.chordList.push(chord.raw);
+			saveChordList();
+			$(`.chord-add[data-chord="${ref}"]`)?.classList.add('added');
+			setTimeout(() => $(`.chord-add[data-chord="${ref}"]`)?.classList.remove('added'), 900);
+			return;
+		}
+		if (target.matches('.chord-remove')) {
+			state.chordList.splice(Number(ref.slice(1)), 1);
+			saveChordList();
+			return;
+		}
+		if (!target.matches('.chord-play') && chord.voicings.length > 1) {
+			state.chordPicks[chord.name] = voicingKey(chord.voicings[(chord.pick + 1) % chord.voicings.length].notes);
+			store.set('chordPicks', state.chordPicks);
 			render();
 		}
-		flashChord(c);
+		flashChord(ref);
 	});
+	$('#clear-list').addEventListener('click', () => {
+		state.chordList = [];
+		saveChordList();
+	});
+	playOnHover(
+		$('#chord-list'),
+		'.card[data-midi]',
+		(el) => highlight(el.dataset.btn, el.dataset.dir, true),
+		(el) => highlight(el.dataset.btn, el.dataset.dir, false)
+	);
+	document.querySelectorAll('input[name="chord-voicing"]').forEach((radio) =>
+		radio.addEventListener('change', (e) => {
+			state.chordVoicings[$('#chord-key').value] = e.target.value;
+			store.set('chordVoicings', state.chordVoicings);
+			stopPlayback();
+			render();
+		})
+	);
+}
+
+function saveChordList() {
+	store.set('chordList', state.chordList);
+	if (player.button?.id === 'play-list') {
+		stopPlayback();
+	}
+	renderChordList();
 }
 
 function init() {
 	renderShell(PAGE);
-	$('#show-names').checked = state.showNames;
 	$('#sound').checked = state.sound;
 	updateSoundHint();
 
@@ -662,23 +885,19 @@ function init() {
 			state.system = e.target.value;
 			systemSelects.forEach((other) => (other.value = state.system));
 			state.overrides.clear();
-			state.chordPicks.clear();
 			store.set('system', state.system);
 			stopPlayback();
 			render();
 		});
 	});
-	$('#style')?.addEventListener('change', (e) => {
-		state.styles[state.title] = e.target.value;
-		state.overrides.clear();
-		store.set('styles', state.styles);
-		render();
-	});
-	$('#show-names').addEventListener('change', (e) => {
-		state.showNames = e.target.checked;
-		store.set('showNames', state.showNames);
-		render();
-	});
+	document.querySelectorAll('input[name="fingering"]').forEach((radio) =>
+		radio.addEventListener('change', (e) => {
+			state.styles[state.title] = e.target.value;
+			state.overrides.clear();
+			store.set('styles', state.styles);
+			render();
+		})
+	);
 	$('#sound').addEventListener('change', (e) => {
 		state.sound = e.target.checked;
 		store.set('sound', state.sound);
@@ -687,6 +906,12 @@ function init() {
 	});
 	document.addEventListener('pointerdown', enableAudio);
 	document.addEventListener('keydown', enableAudio);
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') {
+			clearTimeout(flashTimer);
+			stopPlayback();
+		}
+	});
 
 	$('#reset-choices')?.addEventListener('click', () => {
 		state.overrides.clear();
@@ -695,7 +920,6 @@ function init() {
 	$('#reset-fingers').addEventListener('click', () => {
 		state.fingers = {};
 		store.set('fingers', state.fingers);
-		state.chordPicks.clear();
 		render();
 	});
 
@@ -708,8 +932,7 @@ function init() {
 			$('#scale').value = DEFAULT_SCALE;
 		}
 		initPlayControls();
-		$('#skip-countdown').checked = store.get('skipCountdown', false);
-		$('#skip-countdown').addEventListener('change', (e) => store.set('skipCountdown', e.target.checked));
+		initSkipCountdown();
 		$('#octaves').value = String(store.get('practiceOctaves', 2));
 		$('#pattern').innerHTML = PATTERNS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('');
 		$('#pattern').value = store.get('practicePattern', PATTERNS[0].id);
@@ -724,10 +947,13 @@ function init() {
 			});
 		}
 	} else {
+		initPlayControls('tuneTempo');
+		initSkipCountdown();
 		let timer;
 		$('#abc').addEventListener('input', () => {
 			clearTimeout(timer);
 			timer = setTimeout(() => {
+				stopPlayback();
 				state.overrides.clear();
 				store.set('abc', $('#abc').value);
 				render();

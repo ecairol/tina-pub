@@ -5,6 +5,7 @@
 	--ink: #1f1d1a;
 	--muted: #77716a;
 	--line: #e3ded4;
+	--panel: #eeebe4;
 	--lane-line: #cdc6b8;
 	--accent: #1f56c4;
 	--accent-bg: #e9f0fd;
@@ -12,6 +13,8 @@
 	--row-g: #2f7d4f;
 	--row-acc: #8a3fb0;
 	--missing: #c0262d;
+	--go: #1f8a46;
+	--go-bg: #e6f4ea;
 	--radius: 8px;
 	--mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -29,10 +32,6 @@ body {
 	background: var(--bg);
 	color: var(--ink);
 	font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
-body.hide-names {
-	--lane: 54px;
 }
 
 h1,
@@ -323,8 +322,14 @@ textarea {
 	font-size: 0.5rem;
 }
 
-body.hide-names .pitch {
-	display: none;
+.note-only {
+	font: 700 0.85rem/1.2 var(--mono);
+	letter-spacing: -0.03em;
+	padding: 6px 0;
+}
+
+.note-only sub {
+	font-size: 0.6rem;
 }
 
 .tab {
@@ -507,9 +512,15 @@ body.hide-names .pitch {
 		margin-left: auto;
 	}
 
-	.sound-hint {
-		order: 10;
-		flex-basis: 100%;
+	/* Overlay the hint so the page does not jump when the first tap hides it. */
+	body.audio-locked .sound-hint {
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		padding: 0.3rem 1rem;
+		background: var(--accent-bg);
+		border-bottom: 1px solid var(--line);
 	}
 
 	.sheet,
@@ -519,10 +530,6 @@ body.hide-names .pitch {
 
 	.sheet-tools {
 		align-items: flex-start;
-	}
-
-	.practice-controls {
-		gap: 0.75rem 1rem;
 	}
 
 	#keyboard {
@@ -745,14 +752,51 @@ body[data-palette="purple-teal"] {
 }
 
 .practice-controls {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem 1.5rem;
+}
+
+.music-fields {
 	display: flex;
 	align-items: center;
-	gap: 1.5rem;
+	gap: 0.75rem 1.5rem;
 	flex-wrap: wrap;
+	background: var(--panel);
+	border-radius: var(--radius);
+	padding: 0.75rem 1rem;
+}
+
+.play-group {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.4rem;
+}
+
+.practice-controls-compact {
+	grid-template-columns: auto auto;
+	justify-content: start;
 }
 
 .practice-controls .input-help {
+	grid-column: 1 / -1;
 	margin: 0;
+}
+
+@media (max-width: 700px) {
+	.practice-controls {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.music-fields {
+		gap: 0.75rem 1rem;
+	}
+
+	.play-group {
+		align-items: flex-start;
+	}
 }
 
 .input-help + .input-help {
@@ -766,7 +810,7 @@ body[data-palette="purple-teal"] {
 .reach {
 	font-family: system-ui, sans-serif;
 	font-weight: 700;
-	margin: 0 1px 0 -1px;
+	margin-left: -1px;
 }
 
 .k-finger {
@@ -990,9 +1034,12 @@ input[type="number"] {
 }
 
 .chord-next,
-.chord-play {
+.chord-play,
+.chord-add,
+.chord-remove {
 	font: inherit;
 	font-size: 0.75rem;
+	line-height: 1.3;
 	padding: 0.1rem 0.45rem;
 	border: 1px solid var(--line);
 	border-radius: 99px;
@@ -1001,18 +1048,112 @@ input[type="number"] {
 	cursor: pointer;
 }
 
-.chord-play {
+.chord-actions {
+	display: flex;
+	gap: 0.3rem;
 	margin-left: auto;
 }
 
 .chord-next:hover,
-.chord-play:hover {
+.chord-add:hover {
 	color: var(--ink);
 	border-color: var(--ink);
 }
 
+.chord-play {
+	color: var(--go);
+	border-color: var(--go);
+}
+
+.chord-play:hover {
+	color: var(--paper);
+	background: var(--go);
+}
+
+.chord-add,
+.chord-remove {
+	font-weight: 700;
+	min-width: 1.6rem;
+}
+
+.chord-add.added {
+	color: var(--paper);
+	background: var(--go);
+	border-color: var(--go);
+}
+
+.chord-remove {
+	color: var(--missing);
+	border-color: var(--missing);
+}
+
+.chord-remove:hover {
+	color: var(--paper);
+	background: var(--missing);
+}
+
+.list-tools {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.75rem 1rem;
+	flex-wrap: wrap;
+}
+
+.list-tools .music-fields {
+	padding: 0.5rem 0.85rem;
+}
+
+.play-toggle:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
 .tune-fingering {
 	margin-top: 0.6rem;
+}
+
+.segmented {
+	display: inline-flex;
+	padding: 2px;
+	border: 1px solid var(--line);
+	border-radius: 99px;
+	background: var(--bg);
+}
+
+.segmented label {
+	position: relative;
+	cursor: pointer;
+}
+
+.segmented input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.segmented span {
+	display: block;
+	padding: 0.3rem 0.85rem;
+	border-radius: 99px;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.segmented label:hover span {
+	color: var(--ink);
+}
+
+.segmented input:checked + span {
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.segmented input:focus-visible + span {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 .settings-reset {
@@ -1046,5 +1187,4 @@ input[type="number"] {
 
 .skip-count {
 	font-size: 0.85rem;
-	margin-left: -0.75rem;
 }

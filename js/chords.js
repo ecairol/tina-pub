@@ -58,16 +58,58 @@ function combinations(items, k, start = 0, acc = [], out = []) {
 	return out;
 }
 
+// Root and fifth only. Irish players often leave out the third so the chord fits major and minor tunes.
+export function openChord(chord) {
+	const [root, , fifth] = chord.pcs;
+	return { ...chord, name: `${chord.name.replace(/[m°]$/, '')}5`, pcs: [root, fifth], open: true };
+}
+
+// Voicings that players prefer, as "button:direction". The first match becomes the default voicing.
+// An "extra" voicing breaks the search rules (it uses both hands), so it is added to the list by hand.
+const PREFERRED = {
+	G5: { default: ['L-C-1:pull', 'L-C-3:pull', 'L-acc-4:pull'] },
+	A5: { default: ['L-acc-2:push', 'L-C-4:push'] },
+	B5: { extra: ['L-G-1:push', 'L-G-4:push', 'R-G-2:push'] },
+};
+
+export const voicingKey = (notes) => notes.map((n) => `${n.button.id}:${n.dir}`).sort().join(' ');
+
+function extraVoicing(chord, buttons, fingerOf, isReach) {
+	const spec = PREFERRED[chord.name]?.extra;
+	if (!spec) {
+		return null;
+	}
+	const notes = [];
+	for (const item of spec) {
+		const [id, dir] = item.split(':');
+		const button = buttons.find((b) => b.id === id);
+		const midi = button?.[`${dir}Midi`];
+		if (midi === undefined || !chord.pcs.includes(midi % 12)) {
+			return null;
+		}
+		notes.push({ button, dir, midi, finger: fingerOf(button), reach: isReach(button) });
+	}
+	notes.sort((a, b) => a.midi - b.midi);
+	return { dir: notes[0].dir, side: 'both', notes, cost: 0 };
+}
+
+export function defaultPick(chord, voicings) {
+	const spec = PREFERRED[chord.name];
+	const wanted = spec && [...(spec.default || spec.extra)].sort().join(' ');
+	return Math.max(0, voicings.findIndex((v) => voicingKey(v.notes) === wanted));
+}
+
 // Every note of a chord on an Anglo must sound in the same bellows direction, one finger per button.
 export function chordVoicings(chord, buttons, fingerOf, isReach, limit = 6) {
-	const [root, third, fifth] = chord.pcs;
+	const [root, third, fifth] = chord.open ? [chord.pcs[0], chord.pcs[1], chord.pcs[1]] : chord.pcs;
+	const sizes = chord.open ? [2, 3] : [3, 4];
 	const found = [];
 	for (const dir of ['push', 'pull']) {
 		for (const side of ['L', 'R']) {
 			const cands = buttons
 				.filter((b) => b.side === side && chord.pcs.includes(b[`${dir}Midi`] % 12))
 				.map((b) => ({ button: b, dir, midi: b[`${dir}Midi`], finger: fingerOf(b), reach: isReach(b) }));
-			for (const size of [3, 4]) {
+			for (const size of sizes) {
 				for (const notes of combinations(cands, size)) {
 					const pcs = new Set(notes.map((n) => n.midi % 12));
 					const midis = new Set(notes.map((n) => n.midi));
@@ -86,11 +128,13 @@ export function chordVoicings(chord, buttons, fingerOf, isReach, limit = 6) {
 					cost += (rows.size - 1) * 0.2;
 					cost += notes.filter((n) => n.button.row === 'acc').length * 0.6;
 					cost += notes.filter((n) => n.reach).length * 0.3;
-					cost += size === 4 ? 0.2 : 0;
+					cost += size === 4 ? 0.2 : size === 2 ? 0.15 : 0;
 					found.push({ dir, side, notes, cost });
 				}
 			}
 		}
 	}
-	return found.sort((a, b) => a.cost - b.cost).slice(0, limit);
+	const best = found.sort((a, b) => a.cost - b.cost).slice(0, limit);
+	const extra = extraVoicing(chord, buttons, fingerOf, isReach);
+	return extra ? [extra, ...best.filter((v) => voicingKey(v.notes) !== voicingKey(extra.notes))] : best;
 }
