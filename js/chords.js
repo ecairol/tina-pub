@@ -44,7 +44,7 @@ export function keyChords(key, set) {
 	if (set === 'main') {
 		return MAIN[modeOf(key)].map((d) => chords[d]);
 	}
-	return chords.filter((c) => c.quality !== 'dim');
+	return chords;
 }
 
 function combinations(items, k, start = 0, acc = [], out = []) {
@@ -62,6 +62,11 @@ function combinations(items, k, start = 0, acc = [], out = []) {
 export function openChord(chord) {
 	const [root, , fifth] = chord.pcs;
 	return { ...chord, name: `${chord.name.replace(/[m°]$/, '')}5`, pcs: [root, fifth], open: true };
+}
+
+// The root in octaves, for a chord that the concertina cannot play: the diminished chord, or any chord with no voicing.
+export function octaveChord(chord) {
+	return { ...chord, name: `${chord.name.replace(/[m°]$/, '')} oct`, pcs: [chord.pcs[0]], octaves: true };
 }
 
 // Voicings that players prefer, as "button:direction". The first match becomes the default voicing.
@@ -101,20 +106,26 @@ export function defaultPick(chord, voicings) {
 
 // Every note of a chord on an Anglo must sound in the same bellows direction, one finger per button.
 export function chordVoicings(chord, buttons, fingerOf, isReach, limit = 6) {
-	const [root, third, fifth] = chord.open ? [chord.pcs[0], chord.pcs[1], chord.pcs[1]] : chord.pcs;
-	const sizes = chord.open ? [2, 3] : [3, 4];
+	const [root, third, fifth] = chord.octaves
+		? [chord.pcs[0], chord.pcs[0], chord.pcs[0]]
+		: chord.open
+			? [chord.pcs[0], chord.pcs[1], chord.pcs[1]]
+			: chord.pcs;
+	const sizes = chord.octaves ? [3, 2] : chord.open ? [2, 3] : [3, 4];
 	const found = [];
 	for (const dir of ['push', 'pull']) {
-		for (const side of ['L', 'R']) {
+		// Octaves may use both hands, so the drone can reach 3 notes.
+		for (const side of chord.octaves ? ['L', 'R', 'both'] : ['L', 'R']) {
 			const cands = buttons
-				.filter((b) => b.side === side && chord.pcs.includes(b[`${dir}Midi`] % 12))
+				.filter((b) => (side === 'both' || b.side === side) && chord.pcs.includes(b[`${dir}Midi`] % 12))
 				.map((b) => ({ button: b, dir, midi: b[`${dir}Midi`], finger: fingerOf(b), reach: isReach(b) }));
 			for (const size of sizes) {
 				for (const notes of combinations(cands, size)) {
 					const pcs = new Set(notes.map((n) => n.midi % 12));
 					const midis = new Set(notes.map((n) => n.midi));
-					const fingers = new Set(notes.map((n) => n.finger));
-					if (!pcs.has(root) || !pcs.has(third) || midis.size < notes.length || fingers.size < notes.length) {
+					const fingers = new Set(notes.map((n) => `${n.button.side}${n.finger}`));
+					const hands = new Set(notes.map((n) => n.button.side));
+					if (!pcs.has(root) || !pcs.has(third) || midis.size < notes.length || fingers.size < notes.length || (side === 'both' && hands.size < 2)) {
 						continue;
 					}
 					notes.sort((a, b) => a.midi - b.midi);
@@ -123,12 +134,12 @@ export function chordVoicings(chord, buttons, fingerOf, isReach, limit = 6) {
 					let cost = 0;
 					cost += pcs.has(fifth) ? 0 : 1.2;
 					cost += notes[0].midi % 12 === root ? 0 : 1;
-					cost += side === 'R' ? 1.5 : 0;
-					cost += Math.max(0, span - 12) * 0.25;
+					cost += side === 'R' ? 1.5 : side === 'both' ? 0.8 : 0;
+					cost += chord.octaves ? 0 : Math.max(0, span - 12) * 0.25;
 					cost += (rows.size - 1) * 0.2;
 					cost += notes.filter((n) => n.button.row === 'acc').length * 0.6;
 					cost += notes.filter((n) => n.reach).length * 0.3;
-					cost += size === 4 ? 0.2 : size === 2 ? 0.15 : 0;
+					cost += size === 4 ? 0.2 : size === 2 ? (chord.octaves ? 1 : 0.15) : 0;
 					found.push({ dir, side, notes, cost });
 				}
 			}

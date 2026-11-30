@@ -76,12 +76,60 @@ h2 {
 }
 
 select {
+	appearance: none;
+	-webkit-appearance: none;
 	font: inherit;
+	font-weight: 500;
+	color: var(--ink);
+	padding: 0.4rem 2rem 0.4rem 0.75rem;
+	border: 1px solid var(--control-line);
+	border-radius: 8px;
+	background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2377716a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 14px;
+	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+	cursor: pointer;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+select:hover,
+input[type="number"]:hover {
+	border-color: var(--ink);
+}
+
+select:focus-visible,
+input[type="number"]:focus-visible {
+	outline: none;
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+/* A select inside a heading, for example "Chords in [D major]". */
+.title-picker {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.15rem 0.5rem;
+}
+
+.title-select {
+	field-sizing: content;
+	font-weight: 700;
+	padding: 0.15rem 2.1rem 0.2rem 0.65rem;
+	border-radius: 10px;
+	background-color: var(--accent-bg);
+	border-color: transparent;
+	color: var(--accent);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f56c4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-size: 16px;
+}
+
+.title-select:hover {
+	border-color: var(--accent);
+}
+
+.title-select option,
+.title-select optgroup {
+	color: var(--ink);
 	font-weight: 400;
-	padding: 0.35rem 0.6rem;
-	border: 1px solid var(--line);
-	border-radius: 6px;
-	background: var(--paper);
 }
 
 .check {
@@ -862,7 +910,8 @@ body[data-palette="purple-teal"] {
 
 .practice-controls {
 	display: grid;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	grid-template-columns: minmax(0, max-content) auto;
+	justify-content: start;
 	align-items: center;
 	gap: 0.75rem 1.5rem;
 }
@@ -880,13 +929,8 @@ body[data-palette="purple-teal"] {
 .play-group {
 	display: flex;
 	flex-direction: column;
-	align-items: flex-end;
+	align-items: flex-start;
 	gap: 0.4rem;
-}
-
-.practice-controls-compact {
-	grid-template-columns: auto auto;
-	justify-content: start;
 }
 
 .practice-controls .input-help {
@@ -903,9 +947,6 @@ body[data-palette="purple-teal"] {
 		gap: 0.75rem 1rem;
 	}
 
-	.play-group {
-		align-items: flex-start;
-	}
 }
 
 .input-help + .input-help {
@@ -1022,12 +1063,13 @@ body[data-palette="purple-teal"] {
 
 input[type="number"] {
 	font: inherit;
-	font-weight: 400;
+	font-weight: 500;
 	width: 4.5rem;
-	padding: 0.35rem 0.5rem;
-	border: 1px solid var(--line);
-	border-radius: 6px;
+	padding: 0.4rem 0.5rem;
+	border: 1px solid var(--control-line);
+	border-radius: 8px;
 	background: var(--paper);
+	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
 }
 
 .unit {
@@ -1204,9 +1246,9 @@ input[type="number"] {
 .list-tools {
 	display: flex;
 	align-items: center;
-	justify-content: flex-end;
-	gap: 0.75rem 1rem;
+	gap: 0.75rem 1.5rem;
 	flex-wrap: wrap;
+	margin-bottom: 1rem;
 }
 
 .list-tools .music-fields {

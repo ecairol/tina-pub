@@ -3,19 +3,15 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Concertina Pub · Chords</title>
+	<title>Tina Pub · Chords</title>
 	<link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="chords">
 	<header class="topbar controls" id="topbar"></header>
 
 	<main>
-		<section class="input controls practice-controls practice-controls-compact">
+		<section class="input controls practice-controls">
 			<div class="music-fields">
-				<label class="field">
-					<span>Key</span>
-					<select id="chord-key"></select>
-				</label>
 				<label class="field">
 					<span>Chords</span>
 					<select id="chord-set">
@@ -31,13 +27,13 @@
 					</select>
 				</label>
 			</div>
-			<p class="hint input-help">Pick a key to see its chords. Each box is one chord: press all its buttons together, in the same bellows direction. Add chords to My chords to play them as a progression.</p>
+			<p class="hint input-help">Pick a key in the title below to see its chords. Each box is one chord: press all its buttons together, in the same bellows direction. Add chords to My chords to play them as a progression.</p>
 		</section>
 
 		<section class="sheet">
 			<div class="sheet-head">
 				<div>
-					<h2 id="tune-title"></h2>
+					<h2 class="title-picker"><span>Chords in</span><select id="chord-key" class="title-select" aria-label="Key"></select></h2>
 					<p id="tune-meta" class="meta"></p>
 					<div class="segmented controls tune-fingering" role="radiogroup" aria-label="Chord notes">
 						<label><input type="radio" name="chord-voicing" value="full"><span>Full chords</span></label>
@@ -65,28 +61,28 @@
 					<h2 id="list-title">My chords</h2>
 					<p id="list-meta" class="meta"></p>
 				</div>
-				<div class="list-tools">
-					<div class="music-fields controls">
-						<label class="field">
-							<span>Meter</span>
-							<select id="chord-meter"></select>
-						</label>
-						<label class="field">
-							<span>Tempo</span>
-							<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
-							<span id="tempo-unit" class="unit">BPM</span>
-						</label>
-					</div>
-					<button type="button" id="clear-list" class="link">Clear list</button>
-					<div class="play-group">
-						<button type="button" id="play-list" class="play-toggle" aria-pressed="false">
-							<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
-							<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
-							<span class="play-label">Play list</span>
-						</button>
-						<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
-					</div>
+			</div>
+			<div class="list-tools">
+				<div class="music-fields controls">
+					<label class="field">
+						<span>Meter</span>
+						<select id="chord-meter"></select>
+					</label>
+					<label class="field">
+						<span>Tempo</span>
+						<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
+						<span id="tempo-unit" class="unit">BPM</span>
+					</label>
 				</div>
+				<div class="play-group">
+					<button type="button" id="play-list" class="play-toggle" aria-pressed="false">
+						<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+						<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
+						<span class="play-label">Play list</span>
+					</button>
+					<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+				</div>
+				<button type="button" id="clear-list" class="link">Clear list</button>
 			</div>
 			<div id="chord-list"></div>
 		</section>

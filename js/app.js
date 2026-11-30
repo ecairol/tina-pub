@@ -4,7 +4,7 @@ import { SYSTEMS, ROWS, ROW_LABELS, DEFAULT_FINGERS, buildButtons } from './layo
 import * as audio from './audio.js';
 import { SCALES, DEFAULT_SCALE, PATTERNS, scaleAbc } from './scales.js';
 import { EXAMPLES } from './examples.js';
-import { keyChords, chordVoicings, openChord, defaultPick, voicingKey } from './chords.js';
+import { keyChords, chordVoicings, openChord, octaveChord, defaultPick, voicingKey } from './chords.js';
 import { renderShell } from './shell.js';
 
 const PAGE = document.body.dataset.page || 'tunes';
@@ -427,7 +427,9 @@ function renderTab() {
 	state.result = solve(tune.notes, state.index, style);
 
 	const missing = state.result.filter((r) => r === null).length;
-	$('#tune-title').textContent = state.title;
+	// On Scales the scale name is the select in the title, so the heading shows only the rest.
+	const scaleLabel = PAGE === 'scales' ? SCALES.find((s) => s.id === $('#scale').value)?.label || '' : '';
+	$('#tune-title').textContent = state.title.slice(scaleLabel.length);
 	$('#tune-meta').textContent = [tune.key && `Key: ${tune.key}`, tune.meter && `Meter: ${tune.meter}`, `${tune.notes.length} notes`, missing && `${missing} not playable`]
 		.filter(Boolean)
 		.join(' · ');
@@ -454,7 +456,7 @@ function chordHtml(chord, ref, kind) {
 		kind === 'key'
 			? `<button type="button" class="chord-add" data-chord="${ref}" aria-label="Add ${chord.name} to my chords" title="Add to my chords">+</button>`
 			: `<button type="button" class="chord-remove" data-chord="${ref}" aria-label="Remove ${chord.name} from my chords" title="Remove">×</button>`;
-	const title = chord.open ? ` title="Root and fifth, no third"` : '';
+	const title = chord.octaves ? ` title="The root note in octaves. The concertina has no better way to play this chord."` : chord.open ? ` title="Root and fifth, no third"` : '';
 	const head = `<div class="chord-head"><span class="chord-name"${title}>${chord.name}</span>${roman}${next}
 		<span class="chord-actions">${edit}<button type="button" class="chord-play" data-chord="${ref}" aria-label="Play ${chord.name}">▶</button></span></div>`;
 	const lanes = [1, 2, 3].map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
@@ -483,8 +485,13 @@ function chordHtml(chord, ref, kind) {
 const chordVoicing = () => state.chordVoicings[$('#chord-key').value] || 'open';
 
 function voiceChord(raw) {
-	const chord = chordVoicing() === 'open' ? openChord(raw) : raw;
-	const voicings = chordVoicings(chord, state.buttons, fingerOf, (b) => isReach(b, state.buttons));
+	const reach = (b) => isReach(b, state.buttons);
+	let chord = raw.quality === 'dim' ? octaveChord(raw) : chordVoicing() === 'open' ? openChord(raw) : raw;
+	let voicings = chordVoicings(chord, state.buttons, fingerOf, reach);
+	if (!voicings.length && !chord.octaves) {
+		chord = octaveChord(raw);
+		voicings = chordVoicings(chord, state.buttons, fingerOf, reach);
+	}
 	// The saved choice names its buttons, so it survives a change of system or fingers when the buttons still fit.
 	const saved = voicings.findIndex((v) => voicingKey(v.notes) === state.chordPicks[chord.name]);
 	const pick = saved >= 0 ? saved : defaultPick(chord, voicings);
@@ -509,7 +516,6 @@ function renderChords() {
 	const scale = SCALES.find((s) => s.id === $('#chord-key').value) || SCALES.find((s) => s.id === DEFAULT_SCALE);
 	state.chords = keyChords(scale.key, $('#chord-set').value).map(voiceChord);
 	state.title = `Chords in ${scale.label}`;
-	$('#tune-title').textContent = state.title;
 	$('#tune-meta').textContent = `${state.chords.length} chords · ${state.chords.map((c) => c.roman).join(' ')}`;
 	$(`input[name="chord-voicing"][value="${chordVoicing()}"]`).checked = true;
 	$('#output').innerHTML = chordRowsHtml($('#output'), state.chords, 'k', 'key');

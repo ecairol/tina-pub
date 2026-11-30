@@ -15,7 +15,7 @@ const PIN_ICON =
 function headerHtml(page) {
 	const nav = PAGES.map((p) => `<a href="${p.href}"${p.id === page ? ' aria-current="page"' : ''}>${p.label}</a>`).join('');
 	return `<div class="topbar-inner">
-		<h1>Concertina Pub</h1>
+		<h1>Tina Pub</h1>
 		<nav class="nav" aria-label="Pages">${nav}</nav>
 		<span class="sound-hint">Click anywhere to enable sound</span>
 		<div class="settings">

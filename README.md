@@ -1,10 +1,12 @@
 <div align="center">
 
-# 🪗 Concertina Pub
+# 🪗 Tina Pub
 
 **Learn the Anglo concertina by playing.**
 
 Scales, chords and tunes in a tab that shows you which button to press, with which finger, and which way to move the bellows.
+
+Today: the 30-button Anglo concertina. Next: the button accordion.
 
 </div>
 
@@ -16,7 +18,7 @@ Scales, chords and tunes in a tab that shows you which button to press, with whi
 | --- | --- |
 | 🎼 **Scales** | Pick a scale and a pattern. Set the tempo and play along. |
 | 🎶 **Chords** | See the chords of any key. Build your own progression and play it in any meter. |
-| 📜 **Tunes** | Paste ABC notation from [thesession.org](https://thesession.org/) and get a tab you can play along with. |
+| 📜 **Tunes** | Paste a tune in ABC notation and get a tab you can play along with. |
 
 ## How to read a card
 
