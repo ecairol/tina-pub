@@ -1,0 +1,16 @@
+{
+	"$schema": "https://spacefast.com/schemas/sf.json",
+	"name": "Tina Pub",
+	"cleanUrls": true,
+	"meta": {
+		"title": "Tina Pub",
+		"description": "Anglo concertina tabs for scales, chords and ABC tunes. Each note shows the button, the finger and the bellows direction."
+	},
+	"redirects": [
+		{ "source": "/index.html", "destination": "/", "status": 301 },
+		{ "source": "/chords.html", "destination": "/chords", "status": 301 },
+		{ "source": "/tunes.html", "destination": "/tunes", "status": 301 },
+		{ "source": "/LocalValetDriver.php", "destination": "/", "status": 301 },
+		{ "source": "/AGENTS.md", "destination": "/", "status": 301 }
+	]
+}

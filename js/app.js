@@ -440,7 +440,7 @@ function renderTab() {
 	$('#output').innerHTML = tune.notes.length ? renderTune(tune) : '<p class="empty">Paste ABC notation to see the tablature.</p>';
 }
 
-const CHORD_MIN = 150;
+const CHORD_MIN = 190;
 const chordWidth = (chord) => Math.max((chord.voicing?.notes.length || 0) * (CARD + 4), CHORD_MIN) + MEASURE_EXTRA;
 
 function buttonPitch(name) {
@@ -554,7 +554,7 @@ function highlight(id, dir, on) {
 	document.querySelectorAll(`.key[data-btn="${id}"]`).forEach((el) => el.classList.toggle(`hl-${dir}`, on));
 }
 
-const player = { timer: null, index: 0, steps: [], button: null };
+const player = { timer: null, index: 0, steps: [], button: null, active: false };
 let flashTimer = null;
 
 function clearPlayHighlight() {
@@ -581,6 +581,12 @@ function stopPlayback() {
 		button.querySelector('.play-label').textContent = button.dataset.label;
 	});
 	player.button = null;
+	setActive(false);
+}
+
+function setActive(on) {
+	player.active = on;
+	document.body.classList.toggle('is-playing', on);
 }
 
 function keepVisible(el) {
@@ -694,24 +700,23 @@ function buildSteps() {
 	}
 	const arpeggio = $('#chord-style').value === 'arpeggio';
 	const meter = currentMeter();
-	const refs = state.list.map((_, k) => `l${k}`);
-	const steps = [];
-	for (const ref of refs) {
-		const voicing = chordByRef(ref).voicing;
-		if (!voicing) {
-			continue;
-		}
-		for (const hit of chordBar(meter, voicing.notes.length, arpeggio)) {
-			const one = hit.note !== null;
-			steps.push({
-				midis: one ? [voicing.notes[hit.note].midi] : voicing.notes.map((n) => n.midi),
-				beats: hit.beats,
-				level: hit.level,
-				select: one ? `.card[data-chord="${ref}"][data-n="${hit.note}"]` : `.card[data-chord="${ref}"]`,
-			});
-		}
+	return state.list.flatMap((_, k) => chordSteps(`l${k}`, meter, arpeggio));
+}
+
+function chordSteps(ref, meter, arpeggio) {
+	const voicing = chordByRef(ref)?.voicing;
+	if (!voicing) {
+		return [];
 	}
-	return steps;
+	return chordBar(meter, voicing.notes.length, arpeggio).map((hit) => {
+		const one = hit.note !== null;
+		return {
+			midis: one ? [voicing.notes[hit.note].midi] : voicing.notes.map((n) => n.midi),
+			beats: hit.beats,
+			level: hit.level,
+			select: one ? `.card[data-chord="${ref}"][data-n="${hit.note}"]` : `.card[data-chord="${ref}"]`,
+		};
+	});
 }
 
 function lightUp(select) {
@@ -746,6 +751,7 @@ async function startPlayback(button = $('#play')) {
 	stopPlayback();
 	clearTimeout(flashTimer);
 	player.button = button;
+	setActive(true);
 	setPlayButton(true, 'Loading…');
 	await audio.unlock();
 	updateSoundHint();
@@ -799,8 +805,19 @@ async function flashChord(ref) {
 		return;
 	}
 	stopPlayback();
+	clearTimeout(flashTimer);
 	await audio.unlock();
 	updateSoundHint();
+	if ($('#chord-style').value === 'arpeggio') {
+		const steps = chordSteps(ref, currentMeter(), true);
+		await audio.preload(new Set(steps.flatMap((step) => step.midis)));
+		stopPlayback();
+		setActive(true);
+		player.steps = steps;
+		player.index = 0;
+		playStep();
+		return;
+	}
 	lightUp(`.card[data-chord="${ref}"]`);
 	audio.playChord(voicing.notes.map((n) => n.midi), 1.2);
 	clearTimeout(flashTimer);
@@ -838,7 +855,7 @@ function playOnHover(container, selector, onEnter, onLeave) {
 		}
 		last = el;
 		if (el) {
-			if (state.sound) {
+			if (state.sound && !player.active) {
 				audio.play(Number(el.dataset.midi));
 			}
 			if (onEnter) {
@@ -1002,10 +1019,14 @@ function init() {
 	});
 	document.addEventListener('pointerdown', enableAudio);
 	document.addEventListener('keydown', enableAudio);
+	const stopAll = () => {
+		clearTimeout(flashTimer);
+		stopPlayback();
+	};
+	$('#stop-all').addEventListener('click', stopAll);
 	document.addEventListener('keydown', (e) => {
 		if (e.key === 'Escape') {
-			clearTimeout(flashTimer);
-			stopPlayback();
+			stopAll();
 		}
 	});
 
@@ -1121,6 +1142,15 @@ function init() {
 		render();
 	});
 
+	const theme = store.get('theme', 'light');
+	document.documentElement.dataset.theme = theme;
+	($(`input[name="theme"][value="${theme}"]`) || $('input[name="theme"]')).checked = true;
+	document.querySelectorAll('input[name="theme"]').forEach((radio) =>
+		radio.addEventListener('change', (e) => {
+			document.documentElement.dataset.theme = e.target.value;
+			store.set('theme', e.target.value);
+		})
+	);
 	$(`input[name="palette"][value="${state.palette}"]`).checked = true;
 	$(`input[name="dir-style"][value="${state.dirStyle}"]`).checked = true;
 	audio.setInstrument(state.instrument);
@@ -1170,19 +1200,38 @@ function init() {
 
 	const panel = $('#settings-panel');
 	const toggle = $('#settings-toggle');
+	const isOpen = () => panel.classList.contains('open');
 	const setOpen = (open) => {
-		panel.hidden = !open;
+		if (open === isOpen()) {
+			return;
+		}
+		panel.classList.toggle('open', open);
+		document.body.classList.toggle('settings-open', open);
+		panel.inert = !open;
 		toggle.setAttribute('aria-expanded', String(open));
+		(open ? $('#settings-close') : toggle).focus({ preventScroll: true });
 	};
-	toggle.addEventListener('click', () => setOpen(panel.hidden));
+	toggle.addEventListener('click', () => setOpen(!isOpen()));
+	$('#settings-close').addEventListener('click', () => setOpen(false));
 	document.addEventListener('click', (e) => {
-		if (!panel.hidden && !panel.contains(e.target) && !toggle.contains(e.target)) {
+		if (isOpen() && !panel.contains(e.target) && !toggle.contains(e.target)) {
 			setOpen(false);
 		}
 	});
 	document.addEventListener('keydown', (e) => {
 		if (e.key === 'Escape') {
 			setOpen(false);
+		}
+	});
+
+	const about = $('#about');
+	$('#about-toggle').addEventListener('click', () => {
+		setOpen(false);
+		about.showModal();
+	});
+	about.addEventListener('click', (e) => {
+		if (e.target === about) {
+			about.close();
 		}
 	});
 
