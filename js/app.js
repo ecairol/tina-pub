@@ -21,6 +21,14 @@ const DIR_LABELS = {
 
 const noteOnly = () => state.dirStyle === 'none';
 
+const icon = (body, size = 12) =>
+	`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true">${body}</svg>`;
+const ICONS = {
+	cycle: icon('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+	plus: icon('<path d="M12 5v14M5 12h14"/>'),
+	cross: icon('<path d="m6 6 12 12M18 6 6 18"/>'),
+	play: '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>',
+};
 const CYCLE_ICON =
 	'<svg viewBox="0 0 24 24" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
 
@@ -31,16 +39,33 @@ function cardBody(name, finger, reach, side, dir) {
 	if (noteOnly()) {
 		return `<span class="note-only">${pitchHtml(name)}</span>`;
 	}
-	return `${pitch}${handFinger}<span class="dir dir-${state.dirStyle}">${DIR_LABELS[state.dirStyle][dir]}</span>`;
+	const mark = state.dirStyle === 'arrows' ? ARROWS[dir] : DIR_LABELS[state.dirStyle][dir];
+	return `${pitch}${handFinger}<span class="dir dir-${state.dirStyle}" aria-label="${dir}">${mark}</span>`;
 }
+const arrow = (d) => `<svg viewBox="0 0 28 10" width="28" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="${d}"/></svg>`;
+const ARROWS = {
+	push: arrow('M1 5h9M7 2l3 3-3 3M27 5h-9M21 2l-3 3 3 3'),
+	pull: arrow('M11 5H2M5 2 2 5l3 3M17 5h9M23 2l3 3-3 3'),
+};
 const LANE = { acc: 1, C: 2, G: 3 };
+const FINGER_NAMES = { 1: 'index', 2: 'middle', 3: 'ring', 4: 'pinky' };
+
+// For example "Left hand, middle finger, push".
+function fingerTitle(side, finger, reach, dir) {
+	const name = FINGER_NAMES[finger] ? `${FINGER_NAMES[finger]} finger` : `finger ${finger}`;
+	return `${side === 'L' ? 'Left' : 'Right'} hand, ${name}${reach ? ' (stretch)' : ''}, ${dir}`;
+}
 
 // Pixel sizes. They must match the card and measure sizes in style.css.
-const UNIT = 36;
-const CARD = 32;
+const UNIT = 44;
+const CARD = 40;
 const MEASURE_EXTRA = 18;
-const MEASURE_GAP = 10;
-const GUTTER = 60;
+const CHORD_GAP = 20;
+const GUTTER = 88;
+const gutterWidth = () => (noteOnly() ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')) || GUTTER);
+// "Only note" puts every card in one lane with no lane names, for players of other instruments.
+const laneOf = (row) => (noteOnly() ? 1 : LANE[row]);
+const laneLines = () => (noteOnly() ? [1] : [1, 2, 3]).map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
 
 const store = {
 	get(key, fallback) {
@@ -282,7 +307,7 @@ const colWidth = (item) => Math.max(Math.round(item.dur * UNIT), CARD + 4);
 const measureWidth = (m) => m.items.reduce((sum, item) => sum + colWidth(item), 0) + MEASURE_EXTRA;
 
 // Split each ABC line into the fewest equal chunks of measures that fit the width.
-function packRows(lines, avail, widthOf = measureWidth) {
+function packRows(lines, avail, widthOf = measureWidth, gap = 0) {
 	const rows = [];
 	for (const measures of lines) {
 		const n = measures.length;
@@ -292,7 +317,7 @@ function packRows(lines, avail, widthOf = measureWidth) {
 			for (let i = 0; i < n; i += size) {
 				chunks.push(measures.slice(i, i + size));
 			}
-			const fits = chunks.every((c) => c.reduce((s, m) => s + widthOf(m), 0) + MEASURE_GAP * (c.length - 1) <= avail);
+			const fits = chunks.every((c) => c.reduce((s, m) => s + widthOf(m), 0) + gap * (c.length - 1) <= avail);
 			if (fits || k === n) {
 				rows.push(...chunks);
 				break;
@@ -343,16 +368,16 @@ function cellHtml(item, col, join = '') {
 	}
 	const { button, dir, finger, reach } = choice;
 	if (noteOnly()) {
-		return `<div class="cell" style="grid-column:${col};grid-row:${LANE[button.row]}">
+		return `<div class="cell" style="grid-column:${col};grid-row:${laneOf(button.row)}">
 			<span class="card" data-i="${item.idx}" data-btn="${button.id}" data-dir="${dir}" data-midi="${item.midi}">${cardBody(item.name)}</span>${hold}</div>`;
 	}
 	const count = state.index.get(item.midi).length;
 	const cycles = count > 1;
 	const picked = state.overrides.has(item.idx) ? ' picked' : '';
-	const title = `${ROW_LABELS[button.row]}, column ${button.col}, ${dir}.${cycles ? ` ${count} buttons play this note. Click for another.` : ''}`;
+	const title = `${fingerTitle(button.side, finger, reach, dir)}${cycles ? `. ${count} buttons play this note. Click for another.` : ''}`;
 	// The whole column behind the card is a click target too, so the learner can click any lane to move the note.
 	const hit = cycles ? `<div class="col-hit" data-i="${item.idx}" style="grid-column:${col};grid-row:1/-1" title="Click to use another button"></div>` : '';
-	return `${hit}<div class="cell" style="grid-column:${col};grid-row:${LANE[button.row]}">
+	return `${hit}<div class="cell" style="grid-column:${col};grid-row:${laneOf(button.row)}">
 		<span class="card${picked}${join}${cycles ? ' clickable' : ''}" data-i="${item.idx}" data-btn="${button.id}" data-dir="${dir}" data-midi="${item.midi}" title="${title}">
 			${cardBody(item.name, finger, reach, button.side, dir)}${cycles ? `<span class="alts">${CYCLE_ICON}</span>` : ''}
 		</span>${hold}</div>`;
@@ -360,19 +385,37 @@ function cellHtml(item, col, join = '') {
 
 function measureHtml(m) {
 	const cols = m.items.map((item) => `${colWidth(item)}px`).join(' ');
-	const lanes = [1, 2, 3].map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
+	const barNo = m.number ? `<span class="bar-no">${m.number}</span>` : '';
+	const lanes = laneLines();
 	const joins = tuneJoins(m.items);
 	const cells = m.items.map((item, i) => cellHtml(item, i + 1, joins[i])).join('');
 	const ending = m.ending ? `<span class="ending">${esc(m.ending)}.</span>` : '';
-	const cls = ['measure', m.repStart && 'rep-start', m.repEnd && 'rep-end'].filter(Boolean).join(' ');
-	return `<div class="${cls}" style="grid-template-columns:${cols}">${ending}${lanes}${cells}</div>`;
+	const cls = ['measure', m.repStart && 'rep-start', m.repEnd && 'rep-end', m.final && 'final'].filter(Boolean).join(' ');
+	return `<div class="${cls}" style="grid-template-columns:${cols}">${ending}${barNo}${lanes}${cells}</div>`;
 }
 
 function renderTune(tune) {
-	const avail = $('#output').clientWidth - GUTTER;
-	const rows = packRows(tune.lines.map(buildMeasures), avail);
+	const avail = $('#output').clientWidth - gutterWidth();
+	const lines = tune.lines.map(buildMeasures);
+	numberBars(lines.flat());
+	const rows = packRows(lines, avail);
 	const gutter = `<div class="gutter">${ROWS.map((r) => `<span class="gutter-${r}">${ROW_LABELS[r]}</span>`).join('')}</div>`;
-	return rows.map((row) => `<div class="system">${gutter}<div class="measures">${row.map(measureHtml).join('')}</div></div>`).join('');
+	return rows
+		.map((row, r) => {
+			const last = r === rows.length - 1;
+			const bars = row.map((m, i) => measureHtml({ ...m, number: i ? 0 : m.number, final: last && i === row.length - 1 && !m.repEnd })).join('');
+			return `<div class="system">${gutter}<div class="measures">${bars}</div></div>`;
+		})
+		.join('');
+}
+
+// Bar numbers count full bars, so a short first bar (a pickup) gets no number.
+function numberBars(measures) {
+	const length = (m) => m.items.reduce((sum, item) => sum + item.dur, 0);
+	const pickup = measures.length > 1 && length(measures[0]) < length(measures[1]);
+	measures.forEach((m, i) => {
+		m.number = pickup ? i : i + 1;
+	});
 }
 
 function renderKeyboard(buttons) {
@@ -450,16 +493,16 @@ function buttonPitch(name) {
 
 function chordHtml(chord, ref, kind) {
 	const total = chord.voicings.length;
-	const next = total > 1 ? `<button type="button" class="chord-next" data-chord="${ref}" title="Another way to play ${chord.name}">↻ ${(chord.pick % total) + 1}/${total}</button>` : '';
+	const next = total > 1 ? `<button type="button" class="chord-next" data-chord="${ref}" title="Another way to play ${chord.name}">${ICONS.cycle} ${(chord.pick % total) + 1}/${total}</button>` : '';
 	const roman = kind === 'key' ? `<span class="chord-roman">${chord.roman}</span>` : '';
 	const edit =
 		kind === 'key'
-			? `<button type="button" class="chord-add" data-chord="${ref}" aria-label="Add ${chord.name} to my chords" title="Add to my chords">+</button>`
-			: `<button type="button" class="chord-remove" data-chord="${ref}" aria-label="Remove ${chord.name} from my chords" title="Remove">×</button>`;
+			? `<button type="button" class="chord-add" data-chord="${ref}" aria-label="Add ${chord.name} to my chords" title="Add to my chords">${ICONS.plus}</button>`
+			: `<button type="button" class="chord-remove" data-chord="${ref}" aria-label="Remove ${chord.name} from my chords" title="Remove">${ICONS.cross}</button>`;
 	const title = chord.octaves ? ` title="The root note in octaves. The concertina has no better way to play this chord."` : chord.open ? ` title="Root and fifth, no third"` : '';
 	const head = `<div class="chord-head"><span class="chord-name"${title}>${chord.name}</span>${roman}${next}
-		<span class="chord-actions">${edit}<button type="button" class="chord-play" data-chord="${ref}" aria-label="Play ${chord.name}">▶</button></span></div>`;
-	const lanes = [1, 2, 3].map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
+		<span class="chord-actions">${edit}<button type="button" class="chord-play" data-chord="${ref}" aria-label="Play ${chord.name}">${ICONS.play}</button></span></div>`;
+	const lanes = laneLines();
 	if (!chord.voicing) {
 		return `<div class="measure chord" data-chord="${ref}" style="grid-template-columns:${CHORD_MIN}px">${head}${lanes}
 			<div class="cell cell-rest" style="grid-column:1;grid-row:1/-1"><span class="rest-mark">No way to play this chord in one direction</span></div></div>`;
@@ -470,8 +513,8 @@ function chordHtml(chord, ref, kind) {
 		.map((n, k) => {
 			const join = joinClass(sameRow(notes[k - 1], n), sameRow(n, notes[k + 1]));
 			const pitch = buttonPitch(n.dir === 'push' ? n.button.push : n.button.pull);
-			const title = `${ROW_LABELS[n.button.row]}, column ${n.button.col}, ${n.dir}`;
-			return `<div class="cell" style="grid-column:${k + 1};grid-row:${LANE[n.button.row]}">
+			const title = fingerTitle(n.button.side, n.finger, n.reach, n.dir);
+			return `<div class="cell" style="grid-column:${k + 1};grid-row:${laneOf(n.button.row)}">
 				<span class="card${join}${total > 1 ? ' clickable' : ''}" data-chord="${ref}" data-n="${k}" data-btn="${n.button.id}" data-dir="${n.dir}" data-midi="${n.midi}" title="${title}">
 					${cardBody(pitch, n.finger, n.reach, n.button.side, n.dir)}
 				</span></div>`;
@@ -505,7 +548,7 @@ function chordByRef(ref) {
 
 function chordRowsHtml(container, chords, prefix, kind) {
 	const items = chords.map((chord, k) => ({ chord, ref: `${prefix}${k}` }));
-	const rows = packRows([items], container.clientWidth - GUTTER, (item) => chordWidth(item.chord));
+	const rows = packRows([items], container.clientWidth - gutterWidth(), (item) => chordWidth(item.chord), CHORD_GAP);
 	const gutter = `<div class="gutter">${ROWS.map((r) => `<span class="gutter-${r}">${ROW_LABELS[r]}</span>`).join('')}</div>`;
 	return rows
 		.map((row) => `<div class="system chord-system">${gutter}<div class="measures">${row.map((item) => chordHtml(item.chord, item.ref, kind)).join('')}</div></div>`)
@@ -537,8 +580,8 @@ function render() {
 	state.buttons = buildButtons(SYSTEMS[state.system]);
 	document.body.dataset.palette = state.palette;
 	const words = state.dirStyle === 'words';
-	$('#legend-push').textContent = words ? 'PUSH = close' : `${DIR_LABELS.arrows.push} close (push)`;
-	$('#legend-pull').textContent = words ? 'PULL = open' : `${DIR_LABELS.arrows.pull} open (pull)`;
+	$('#legend-push').innerHTML = words ? 'PUSH = close' : `${ARROWS.push} close (push)`;
+	$('#legend-pull').innerHTML = words ? 'PULL = open' : `${ARROWS.pull} open (pull)`;
 	document.body.classList.toggle('no-concertina', noteOnly());
 	if (PAGE === 'chords') {
 		renderChords();

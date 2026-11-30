@@ -23,74 +23,56 @@
 	<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("concertina:theme"))||"light"}catch(e){}</script>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libertinus+Sans:wght@700&text=TinaPub&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Libertinus+Serif&family=Libertinus+Sans:wght@700&display=swap">
 	<link rel="stylesheet" href="/css/style.css">
 </head>
 <body data-page="scales">
 	<header class="topbar controls" id="topbar"></header>
 
 	<main>
-		<div class="page-intro">
-			<h1>Anglo concertina scales</h1>
-			<p>Practice major, minor, dorian and mixolydian scales on the 30-button C/G Anglo concertina, in the Wheatstone or Jeffries layout. Each note shows the button, the finger and the bellows direction.</p>
-		</div>
-		<section class="input controls practice-controls">
-			<div class="music-fields">
-				<label class="field">
-					<span>Pattern</span>
-					<select id="pattern"></select>
-				</label>
-				<label class="field">
-					<span>Octaves</span>
-					<select id="octaves">
-						<option value="1">1</option>
-						<option value="2">2</option>
-					</select>
-				</label>
-				<label class="field">
-					<span>Tempo</span>
-					<input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit">
-					<span id="tempo-unit" class="unit">BPM</span>
-				</label>
-			</div>
-			<div class="play-group">
-				<button type="button" id="play" class="play-toggle" aria-pressed="false">
-					<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
-					<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
-					<span class="play-label">Play</span>
-				</button>
-				<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
-			</div>
-			<p class="hint input-help">Pick a scale in the title below. The scale goes up and then down, from the lowest tonic that the instrument plays comfortably.</p>
-		</section>
-
 		<section class="sheet">
 			<div class="sheet-head">
-				<div>
-					<h2 class="title-picker"><select id="scale" class="title-select" aria-label="Scale"></select><span id="tune-title"></span></h2>
-					<p id="tune-meta" class="meta"></p>
-					<div class="segmented controls tune-fingering concertina-only" role="radiogroup" aria-label="Fingering">
-						<label><input type="radio" name="fingering" value="along"><span>Along the rows</span></label>
-						<label><input type="radio" name="fingering" value="across"><span>Across the rows</span></label>
+				<h2 class="title-picker"><select id="scale" class="title-select" aria-label="Scale"></select><span id="tune-title"></span></h2>
+				<div class="tune-line controls practice-controls">
+					<label class="field bare"><span>Pattern</span><select id="pattern"></select></label>
+					<label class="field bare"><span>Octaves</span><select id="octaves"><option value="1">1</option><option value="2">2</option></select><span class="unit" aria-hidden="true">octaves</span></label>
+					<label class="field bare"><span>Tempo</span><input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit"><span id="tempo-unit" class="unit">BPM</span></label>
+					<div class="play-group">
+					<button type="button" id="play" class="play-toggle" aria-pressed="false">
+						<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>
+						<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>
+						<span class="play-label">Play</span>
+					</button>
+						<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
 					</div>
 				</div>
-				<div class="sheet-tools">
-					<fieldset class="legend concertina-only">
-						<legend>Legend</legend>
-						<span class="lg"><b class="hand-L">L</b> Left hand</span>
-						<span class="lg"><b class="hand-R">R</b> Right hand</span>
-						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
-						<span class="lg" id="legend-push"></span>
-						<span class="lg" id="legend-pull"></span>
-					</fieldset>
-				</div>
 			</div>
-			<p class="hint controls concertina-only">Click a note, or anywhere in its column, to move it to another button. The ↻ icon marks notes that more than one button can play.
+			<div class="sheet-sub">
+				<div class="segmented controls tune-fingering concertina-only" role="radiogroup" aria-label="Fingering">
+					<label><input type="radio" name="fingering" value="along"><span>Along the rows</span></label>
+					<label><input type="radio" name="fingering" value="across"><span>Across the rows</span></label>
+				</div>
+				<p id="tune-meta" class="meta"></p>
+				<fieldset class="legend concertina-only">
+					<legend>Legend</legend>
+					<span class="lg"><b class="hand-L">L</b> Left hand</span>
+					<span class="lg"><b class="hand-R">R</b> Right hand</span>
+					<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
+					<span class="lg" id="legend-push"></span>
+					<span class="lg" id="legend-pull"></span>
+				</fieldset>
+			</div>
+			<p class="hint controls concertina-only">Click a note, or anywhere in its column, to move it to another button. The <svg class="inline-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> icon marks notes that more than one button can play.
 				<button type="button" id="reset-choices" class="link">Reset choices</button></p>
 			<div id="output"></div>
 		</section>
 
 		<section class="keyboard-wrap concertina-only" id="keyboard-wrap"></section>
+
+		<div class="page-intro colophon">
+			<h1>Anglo concertina scales</h1>
+			<p>Practice major, minor, dorian and mixolydian scales on the 30-button C/G Anglo concertina, in the Wheatstone or Jeffries layout. Each note shows the button, the finger and the bellows direction. The scale goes up and then down, from the lowest tonic that the instrument plays comfortably.</p>
+		</div>
 	</main>
 
 	<script type="module" src="/js/app.js"></script>
