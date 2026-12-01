@@ -100,10 +100,18 @@
 
 	<dialog id="library-full" class="about notice" aria-labelledby="library-full-title">
 		<h2 id="library-full-title">Your library is full</h2>
-		<p>You can save 5 tunes for now. We are working on a paid plan that saves more.</p>
+		<p>You can save 8 tunes for now. We are working on a plan with more tunes and your own account.</p>
+		<form id="subscribe-form" class="subscribe-form" novalidate>
+			<p class="subscribe-lead">Get an email when it is ready.</p>
+			<label class="subscribe-field"><span>Name</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>
+			<label class="subscribe-field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+			<input type="text" name="website" class="subscribe-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+			<button type="submit" class="load-btn">Let me know</button>
+			<p id="subscribe-status" class="hint" aria-live="polite">We use your email only for news about Tina Pub.</p>
+		</form>
 		<form method="dialog" class="notice-actions">
 			<a href="/library" class="link">Open My library</a>
-			<button class="load-btn">OK</button>
+			<button class="link">Close</button>
 		</form>
 	</dialog>
 

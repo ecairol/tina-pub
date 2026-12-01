@@ -1128,7 +1128,7 @@ async function loadTuneUrl() {
 	}
 }
 
-const LIBRARY_LIMIT = 5;
+const LIBRARY_LIMIT = 8;
 const REMOVE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 
 const hashText = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7).toString(36);
@@ -1166,6 +1166,49 @@ function reportLibraryFull() {
 	}
 	store.set('libraryFullSent', true);
 	fetch('/e/library-full', { cache: 'no-store', keepalive: true }).catch(() => {});
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function showSubscribed() {
+	$('#subscribe-form').replaceChildren(Object.assign(document.createElement('p'), { className: 'subscribe-done', textContent: 'Thank you. We will email you when the plan is ready.' }));
+}
+
+async function subscribe(e) {
+	e.preventDefault();
+	const form = e.currentTarget;
+	const status = $('#subscribe-status');
+	const data = Object.fromEntries(new FormData(form));
+	data.name = data.name.trim();
+	data.email = data.email.trim();
+	status.classList.add('is-error');
+	if (!data.name) {
+		status.textContent = 'Type your name.';
+		form.elements.name.focus();
+		return;
+	}
+	if (!EMAIL_PATTERN.test(data.email)) {
+		status.textContent = 'Type a valid email address.';
+		form.elements.email.focus();
+		return;
+	}
+	const button = form.querySelector('button');
+	button.disabled = true;
+	status.classList.remove('is-error');
+	status.textContent = 'Sending…';
+	try {
+		const res = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, source: 'library-full' }) });
+		const reply = await res.json().catch(() => null);
+		if (!res.ok || !reply?.ok) {
+			throw new Error(String(res.status));
+		}
+		store.set('subscribed', true);
+		showSubscribed();
+	} catch {
+		status.classList.add('is-error');
+		status.textContent = 'The form did not send. Try again later.';
+		button.disabled = false;
+	}
 }
 
 function toggleStar() {
@@ -1271,6 +1314,10 @@ function initTuneSource() {
 		$('#tune-url').value = tuneUrl(saved);
 		showSessionTune(saved, saved.current);
 	}	$('#star').addEventListener('click', toggleStar);
+	$('#subscribe-form').addEventListener('submit', subscribe);
+	if (store.get('subscribed', false)) {
+		showSubscribed();
+	}
 	$('#library-full').addEventListener('click', (e) => {
 		if (e.target === e.currentTarget) {
 			e.currentTarget.close();

@@ -449,6 +449,60 @@ main {
 	padding-bottom: 1.75rem;
 }
 
+.subscribe-form {
+	display: grid;
+	gap: 0.9rem;
+	margin-top: 1.25rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--line);
+	text-align: left;
+}
+
+.about .subscribe-lead {
+	margin: 0;
+	font-weight: 600;
+}
+
+.subscribe-field {
+	display: grid;
+	gap: 0.2rem;
+	font-size: var(--small);
+	font-weight: 600;
+	color: var(--muted);
+}
+
+.subscribe-field input {
+	width: 100%;
+	font: 1rem var(--sans);
+	color: var(--ink);
+	padding: 0.4rem 0.1rem;
+	border: 0;
+	border-bottom: 2px solid var(--ink);
+	border-radius: 0;
+	background: transparent;
+}
+
+.subscribe-form .load-btn {
+	justify-self: start;
+}
+
+.about #subscribe-status,
+.about .subscribe-done {
+	margin: 0;
+}
+
+#subscribe-status.is-error {
+	color: var(--missing);
+}
+
+.subscribe-trap {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
 .notice-actions {
 	display: flex;
 	justify-content: center;
@@ -603,13 +657,15 @@ input[type="number"] {
 
 select:hover,
 input[type="number"]:hover,
-input[type="url"]:hover {
+input[type="url"]:hover,
+.subscribe-field input:hover {
 	background-color: var(--panel);
 }
 
 select:focus-visible,
 input[type="number"]:focus-visible,
-input[type="url"]:focus-visible {
+input[type="url"]:focus-visible,
+.subscribe-field input:focus-visible {
 	outline: none;
 	border-bottom-color: var(--focus);
 	background-color: var(--accent-bg);
