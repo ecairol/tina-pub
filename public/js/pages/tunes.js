@@ -1,0 +1,232 @@
+import { meterOrDefault, countInBeats } from '../music/meter.js';
+import { TUNE_SITES, siteOf, parseTuneLink, jamdaPage } from '../sources/index.js';
+import { state, currentStyle } from '../core/state.js';
+import { store } from '../core/store.js';
+import { $, outLink } from '../core/dom.js';
+import { start } from '../ui/app.js';
+import { render } from '../ui/render.js';
+import { renderTab, initTab } from '../ui/tab.js';
+import { clearChoices, choicesOnScreen, restoreChoices, restoreStyle } from '../ui/choices.js';
+import { initPlayControls, stopPlayback, tuneSteps, setTempoUnit } from '../ui/player.js';
+import { initStar, updateStar, savedEntry } from '../ui/library.js';
+
+const URL_HELP =
+	'Paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.';
+
+const currentMeter = () => meterOrDefault(state.tune?.meter);
+
+// Takes the Q: tempo when a new tune loads.
+function updateTempoUnit(tune, isNew) {
+	const m = meterOrDefault(tune.meter);
+	setTempoUnit(m);
+	if (isNew && tune.tempo) {
+		$('#tempo').value = String(Math.round((tune.tempo.bpm * tune.tempo.unit) / m.beat));
+		$('#tempo').dispatchEvent(new Event('change'));
+	}
+}
+
+function setTuneSource(source) {
+	$('#source-url').hidden = source !== 'url';
+	$('#source-abc').hidden = source !== 'abc';
+	document.querySelector(`input[name="source"][value="${source}"]`).checked = true;
+	store.set('tuneSource', source);
+}
+
+// The status line under the link field. A loaded tune links back to its site, and to its source and licence when the site gives them.
+function urlStatus(text, { error = false, tune, setting, link } = {}) {
+	const status = $('#url-status');
+	status.classList.toggle('is-error', error);
+	status.textContent = text;
+	if (link) {
+		status.append(outLink(link.href, link.text), '.');
+	}
+	if (!tune) {
+		return;
+	}
+	status.append(outLink(siteOf(tune).url(tune, setting), siteOf(tune).label), '.');
+	if (setting?.source) {
+		status.append(' Source: ', setting.source.url ? outLink(setting.source.url, setting.source.name) : setting.source.name);
+		if (setting.licence) {
+			status.append(', licence ', setting.licence.url ? outLink(setting.licence.url, setting.licence.code) : setting.licence.code);
+		}
+		status.append('.');
+	}
+}
+
+// Shows the loaded tune in the setting select and the status line, or clears both.
+function showLoadedTune(tune, settingId) {
+	const select = $('#tune-setting');
+	$('.setting-field').hidden = !tune || tune.settings.length < 2;
+	if (!tune) {
+		store.set('sessionTune', null);
+		$('#tune-url').value = '';
+		urlStatus('');
+		$('#url-status').innerHTML = URL_HELP;
+		return null;
+	}
+	const site = siteOf(tune);
+	const setting = tune.settings.find((x) => x.id === settingId) || tune.settings[0];
+	select.innerHTML = '';
+	tune.settings.forEach((x, i) => {
+		const label = [`${i + 1}`, site.key(x.key), [x.member, x.year].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+		select.add(new Option(label, x.id, false, x.id === setting.id));
+	});
+	const kind = tune.type ? `, a ${tune.type}` : '';
+	const count = tune.settings.length === 1 ? '1 setting' : `${tune.settings.length} settings`;
+	urlStatus(`${tune.name}${kind}. ${count} on `, { tune, setting });
+	return setting;
+}
+
+function loadSetting(tune, settingId) {
+	const setting = showLoadedTune(tune, settingId);
+	store.set('sessionTune', { ...tune, current: setting.id });
+	$('#abc').value = siteOf(tune).abc(tune, setting);
+	$('#abc').dispatchEvent(new Event('input'));
+}
+
+let tuneRequest;
+async function loadTuneUrl() {
+	const ref = parseTuneLink($('#tune-url').value);
+	if (!ref) {
+		urlStatus('Paste a link to a tune on thesession.org or jamda.app, for example https://thesession.org/tunes/475.', { error: true });
+		return;
+	}
+	const site = TUNE_SITES[ref.site];
+	tuneRequest?.abort();
+	const request = (tuneRequest = new AbortController());
+	urlStatus('Loading the tune…');
+	try {
+		loadSetting(await site.fetch(ref.id, request.signal), ref.setting);
+	} catch (err) {
+		if (err.name === 'AbortError') {
+			return;
+		}
+		if (err.message === 'closed') {
+			urlStatus('This tune is not open for export. ', { error: true, link: { href: jamdaPage(ref.id), text: 'Open it on Jam-da' } });
+		} else {
+			urlStatus(err.message === 'not-found' ? `${site.label} has no tune at this link. Check the link.` : 'The tune did not load. Check your connection, or paste the ABC notation instead.', { error: true });
+		}
+	}
+}
+
+const hashText = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7).toString(36);
+
+// The learner's setup of the tune on screen, kept with its library entry.
+const tuneSetup = () => ({ abcTitle: state.title, style: currentStyle(), tempo: Number($('#tempo').value), choices: choicesOnScreen() });
+
+// The tune on the page as a library entry: a setting from a tune site, or pasted ABC.
+function currentEntry() {
+	const abc = $('#abc').value.trim();
+	if (!abc || !state.tune?.notes.length) {
+		return null;
+	}
+	const loaded = store.get('sessionTune', null);
+	const index = loaded ? loaded.settings.findIndex((x) => x.id === loaded.current) : -1;
+	const site = loaded && siteOf(loaded);
+	if (index >= 0 && site.abc(loaded, loaded.settings[index]) === abc) {
+		const setting = loaded.settings[index];
+		const meta = [loaded.type && loaded.type[0].toUpperCase() + loaded.type.slice(1), `Setting ${index + 1}`, site.key(setting.key), site.label];
+		const id = loaded.site === 'jamda' ? `jamda:${loaded.id}:${setting.id}` : `session:${setting.id}`;
+		return { kind: 'tune', id, title: loaded.name, meta: meta.filter(Boolean).join(' · '), url: site.url(loaded, setting), ...tuneSetup() };
+	}
+	const meta = [state.tune.key && `Key: ${state.tune.key}`, state.tune.meter, 'ABC'];
+	return { kind: 'tune', id: `abc:${hashText(abc)}`, title: state.title, meta: meta.filter(Boolean).join(' · '), abc, ...tuneSetup() };
+}
+
+// The tempo of a tune opened from My library. It waits for the tune to load, so the Q: tempo does not replace it.
+let savedTempo = null;
+
+// Opens a tune that My library sent with ?saved=<id>, with its fingering, moved notes and tempo.
+function openSavedTune() {
+	const entry = savedEntry('tune');
+	if (!entry) {
+		return;
+	}
+	restoreStyle(entry.abcTitle, entry.style);
+	restoreChoices(entry.choices);
+	savedTempo = entry.tempo ? { id: entry.id, tempo: entry.tempo } : null;
+	if (entry.url) {
+		setTuneSource('url');
+		$('#tune-url').value = entry.url;
+		loadTuneUrl();
+	} else if (entry.abc) {
+		setTuneSource('abc');
+		showLoadedTune(null);
+		$('#abc').value = entry.abc;
+		store.set('abc', entry.abc);
+	}
+}
+
+function initTuneSource() {
+	setTuneSource(store.get('tuneSource', 'url'));
+	document.querySelectorAll('input[name="source"]').forEach((input) => input.addEventListener('change', () => setTuneSource(input.value)));
+	$('#url-form').addEventListener('submit', (e) => {
+		e.preventDefault();
+		loadTuneUrl();
+	});
+	$('#tune-url').addEventListener('paste', () => setTimeout(loadTuneUrl));
+	$('#tune-url').addEventListener('input', () => {
+		if (!$('#tune-url').value.trim()) {
+			tuneRequest?.abort();
+			showLoadedTune(null);
+			$('#abc').value = '';
+			$('#abc').dispatchEvent(new Event('input'));
+		}
+	});
+	$('#tune-setting').addEventListener('change', () => {
+		const tune = store.get('sessionTune', null);
+		if (tune) {
+			loadSetting(tune, Number($('#tune-setting').value));
+		}
+	});
+	document.querySelectorAll('.example').forEach((btn) =>
+		btn.addEventListener('click', () => {
+			$('#tune-url').value = btn.dataset.url;
+			loadTuneUrl();
+		})
+	);
+	const saved = store.get('sessionTune', null);
+	if (saved) {
+		$('#tune-url').value = siteOf(saved).url(saved);
+		showLoadedTune(saved, saved.current);
+	}
+	initStar(currentEntry);
+	openSavedTune();
+}
+
+start({
+	tab: true,
+	init() {
+		initPlayControls('tuneTempo');
+		$('#tempo').addEventListener('change', updateStar);
+		let timer;
+		$('#abc').addEventListener('input', () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				stopPlayback();
+				clearChoices();
+				store.set('abc', $('#abc').value);
+				render();
+			}, 250);
+		});
+		const saved = store.get('abc', null);
+		if (saved) {
+			$('#abc').value = saved;
+		}
+		initTuneSource();
+		initTab();
+	},
+	render() {
+		const { tune, isNew } = renderTab($('#abc').value);
+		updateTempoUnit(tune, isNew);
+		if (savedTempo && currentEntry()?.id === savedTempo.id) {
+			$('#tempo').value = String(savedTempo.tempo);
+			$('#tempo').dispatchEvent(new Event('change'));
+			savedTempo = null;
+		}
+		$('.sheet').hidden = !tune.notes.length;
+		updateStar();
+	},
+	steps: () => tuneSteps(state.tune),
+	countIn: () => countInBeats(currentMeter()),
+});

@@ -111,21 +111,23 @@ function keyboardHtml() {
 	<div id="keyboard"></div>`;
 }
 
-function subscribeFormHtml(source, lead) {
-	return `<form class="subscribe-form" data-source="${source}" novalidate>
-		${lead ? `<p class="subscribe-lead">${lead}</p>` : ''}
-		<label class="subscribe-field"><span>Name</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>
-		<label class="subscribe-field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
-		<input type="text" name="website" class="subscribe-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+const STAR_HTML =
+	'<button type="button" id="star" class="star-toggle" aria-pressed="false" aria-label="Save to My library" title="Save to My library"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.75" stroke-linejoin="miter" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.85-4.8 4.55 1.2 6.5L12 17.5l-5.8 3.15 1.2-6.5-4.8-4.55 6.55-.85z"/></svg></button>';
+
+function subscribeFormHtml(source) {
+	return `<form class="form-stack subscribe-form" data-source="${source}" novalidate>
+		<label class="form-field"><span>Name</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>
+		<label class="form-field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+		<input type="text" name="website" class="form-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
 		<button type="submit" class="load-btn">Let me know</button>
-		<p class="hint subscribe-status" aria-live="polite">We use your email only for news about Tina Pub.</p>
+		<p class="hint form-status" aria-live="polite">We use your email only for news about Tina Pub.</p>
 	</form>`;
 }
 
 function subscribeBlockHtml(page) {
 	return `<section class="subscribe-block" aria-labelledby="subscribe-title">
 		<h2 id="subscribe-title">Keep me up to date</h2>
-		<p>We are working on more saved tunes, your own account and other new features. Get an email when new features are available.</p>
+		<p>We are working on your own account, so My library goes with you to every device, and on other new features. Get an email when new features are available.</p>
 		${subscribeFormHtml(page)}
 		<p class="subscribe-contact">Do you have an idea for a feature? <a href="/contact">Send me a message</a>.</p>
 	</section>`;
@@ -137,9 +139,7 @@ export function renderShell(page) {
 	if (page !== 'contact') {
 		document.querySelector('main').insertAdjacentHTML('beforeend', subscribeBlockHtml(page));
 	}
-	document.querySelectorAll('[data-subscribe]').forEach((el) => {
-		el.outerHTML = subscribeFormHtml(el.dataset.subscribe, 'Get an email when it is ready.');
-	});
+	document.querySelector('[data-star]')?.replaceWith(document.createRange().createContextualFragment(STAR_HTML));
 	const keyboard = document.querySelector('#keyboard-wrap');
 	if (keyboard) {
 		keyboard.innerHTML = keyboardHtml();

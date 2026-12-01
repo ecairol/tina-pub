@@ -393,15 +393,14 @@ main {
 
 .contact .contact-form {
 	max-width: 36rem;
-	padding-top: 0;
-	border-top: 0;
+	margin-top: 1.25rem;
 }
 
 .contact-form textarea {
 	font: 1rem/1.5 var(--sans);
 }
 
-.contact-form .contact-done {
+.contact-form .form-done {
 	margin: 0;
 	font-weight: 600;
 }
@@ -414,6 +413,20 @@ main {
 
 .library-count {
 	margin-top: 0.75rem;
+}
+
+.library-group h2 {
+	margin-top: 2rem;
+	font: 400 1.05rem var(--book);
+	font-variant: small-caps;
+	letter-spacing: 0.06em;
+	text-transform: lowercase;
+	color: var(--muted);
+}
+
+.library-note {
+	margin-top: 2rem;
+	max-width: 68ch;
 }
 
 .library-list {
@@ -473,25 +486,13 @@ main {
 	background: var(--ink);
 }
 
-.notice {
-	padding-bottom: 1.75rem;
-}
-
-.subscribe-form {
+.form-stack {
 	display: grid;
 	gap: 0.9rem;
-	margin-top: 1.25rem;
-	padding-top: 1.25rem;
-	border-top: 1px solid var(--line);
 	text-align: left;
 }
 
-.about .subscribe-lead {
-	margin: 0;
-	font-weight: 600;
-}
-
-.subscribe-field {
+.form-field {
 	display: grid;
 	gap: 0.2rem;
 	font-size: var(--small);
@@ -499,7 +500,7 @@ main {
 	color: var(--muted);
 }
 
-.subscribe-field input {
+.form-field input {
 	width: 100%;
 	font: 1rem var(--sans);
 	color: var(--ink);
@@ -510,20 +511,20 @@ main {
 	background: transparent;
 }
 
-.subscribe-form .load-btn {
+.form-stack .load-btn {
 	justify-self: start;
 }
 
-.subscribe-form .subscribe-status,
-.subscribe-form .subscribe-done {
+.form-stack .form-status,
+.form-stack .form-done {
 	margin: 0;
 }
 
-.subscribe-status.is-error {
+.form-status.is-error {
 	color: var(--missing);
 }
 
-.subscribe-trap {
+.form-trap {
 	position: absolute;
 	left: -9999px;
 	width: 1px;
@@ -556,17 +557,9 @@ main {
 	border-top: 0;
 }
 
-.subscribe-block .subscribe-status,
-.subscribe-block .subscribe-done {
+.subscribe-block .form-status,
+.subscribe-block .form-done {
 	grid-column: 1 / -1;
-}
-
-.notice-actions {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	gap: 1.25rem;
-	margin-top: 1.5rem;
 }
 
 .chord-list-wrap .sheet-head h2 {
@@ -716,14 +709,14 @@ input[type="number"] {
 select:hover,
 input[type="number"]:hover,
 input[type="url"]:hover,
-.subscribe-field input:hover {
+.form-field input:hover {
 	background-color: var(--panel);
 }
 
 select:focus-visible,
 input[type="number"]:focus-visible,
 input[type="url"]:focus-visible,
-.subscribe-field input:focus-visible {
+.form-field input:focus-visible {
 	outline: none;
 	border-bottom-color: var(--focus);
 	background-color: var(--accent-bg);

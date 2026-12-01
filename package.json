@@ -1,0 +1,16 @@
+{
+	"name": "tina-pub",
+	"private": true,
+	"type": "module",
+	"description": "Anglo concertina tabs for scales, chords and ABC tunes.",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"dev": "node --watch --disable-warning=ExperimentalWarning scripts/dev.js",
+		"db": "node --disable-warning=ExperimentalWarning scripts/db.js",
+		"test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.js\"",
+		"build": "node scripts/build.js",
+		"deploy": "node scripts/deploy.js"
+	}
+}

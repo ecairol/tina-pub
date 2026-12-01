@@ -18,7 +18,7 @@ Today: the 30-button Anglo concertina. Next: the button accordion.
 | --- | --- |
 | 🎼 **Scales** | Pick a scale and a pattern. Set the tempo and play along. |
 | 🎶 **Chords** | See the chords of any key. Build your own progression and play it in any meter. |
-| 📜 **Tunes** | Paste a tune in ABC notation and get a tab you can play along with. |
+| 📜 **Tunes** | Paste a link from The Session or Jam-da, or a tune in ABC notation, and get a tab you can play along with. |
 
 ## How to read a card
 
@@ -38,18 +38,25 @@ Cards with the same bellows direction join into one block.
 
 ## Run it
 
-The app uses plain HTML, CSS and JavaScript. It has no build step. Serve the folder with any web server:
+You need [Node](https://nodejs.org/) 22.13 or later. There is nothing to install.
 
 ```sh
-npx serve .
+npm run dev
 ```
 
-Then open the address that it shows.
+Then open http://localhost:4400. The local server runs the pages, the sign-up and contact forms, and a local database.
+
+```sh
+npm test
+```
+
+To help build Tina Pub, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Thanks
 
 - The sound samples come from [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 - The button layouts come from the 30-button charts on [concertina.info](https://www.concertina.info/).
+- Tunes load from [The Session](https://thesession.org/) and [Jam-da](https://jamda.app/).
 
 ---
 

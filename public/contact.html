@@ -24,17 +24,17 @@
 				<h1>Contact</h1>
 			</div>
 			<p class="contact-intro">Ask for a feature, report a problem or just say hello. I read every message.</p>
-			<form id="contact-form" class="subscribe-form contact-form" novalidate>
-				<label class="subscribe-field"><span>Name</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>
-				<label class="subscribe-field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
-				<label class="subscribe-field"><span>Message</span><textarea name="message" rows="7" maxlength="5000" required></textarea></label>
-				<input type="text" name="website" class="subscribe-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+			<form id="contact-form" class="form-stack contact-form" novalidate>
+				<label class="form-field"><span>Name</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>
+				<label class="form-field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+				<label class="form-field"><span>Message</span><textarea name="message" rows="7" maxlength="5000" required></textarea></label>
+				<input type="text" name="website" class="form-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
 				<button type="submit" class="load-btn">Send</button>
-				<p id="contact-status" class="hint subscribe-status" aria-live="polite">I use your email only to reply to you.</p>
+				<p class="hint form-status" aria-live="polite">I use your email only to reply to you.</p>
 			</form>
 		</section>
 	</main>
 
-	<script type="module" src="/js/app.js"></script>
+	<script type="module" src="/js/pages/contact.js"></script>
 </body>
 </html>

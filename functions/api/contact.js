@@ -1,24 +1,22 @@
-// Saves a message from the Contact page in the Space database.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { ok, fail, readForm, isEmail } from '../_form.js';
+import { ensureTable } from '../_db.js';
 
+// Saves a message from the Contact page.
 export async function POST(request, { env }) {
-	let body;
-	try {
-		body = await request.json();
-	} catch {
-		return Response.json({ error: 'bad-request' }, { status: 400 });
+	const form = await readForm(request);
+	if (!form) {
+		return fail('bad-request', 400);
 	}
-	// Bots fill the hidden "website" field. Answer OK and save nothing.
-	if (body.website) {
-		return Response.json({ ok: true });
+	if (form.bot) {
+		return ok();
 	}
-	const name = String(body.name || '').trim().slice(0, 100);
-	const email = String(body.email || '').trim().toLowerCase().slice(0, 254);
-	const message = String(body.message || '').trim().slice(0, 5000);
-	if (!name || !message || !EMAIL_PATTERN.test(email)) {
-		return Response.json({ error: 'invalid' }, { status: 422 });
+	const name = form.text('name', 100);
+	const email = form.text('email', 254).toLowerCase();
+	const message = form.text('message', 5000);
+	if (!name || !message || !isEmail(email)) {
+		return fail('invalid', 422);
 	}
-	await env.DB.prepare('CREATE TABLE IF NOT EXISTS messages (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)').run();
+	await ensureTable(env.DB, 'messages');
 	await env.DB.prepare('INSERT INTO messages (name, email, message) VALUES (?, ?, ?)').bind(name, email, message).run();
-	return Response.json({ ok: true });
+	return ok();
 }

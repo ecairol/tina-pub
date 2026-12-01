@@ -1,5 +1,4 @@
-# Project notes
-AGENTS.md
+# Private product notes
 PRODUCT.md
 .impeccable/
 
@@ -9,6 +8,9 @@ node_modules/
 # Environment
 .env
 .env.*
+
+# Local dev database
+.data/
 
 # Logs
 *.log
@@ -40,7 +42,7 @@ Thumbs.db
 *~
 *.swp
 *.swo
-.spacefast/state.json
+.spacefast/
 /.spacefast-*
 .spacefast/.spacefast-*
 .spacefast/.space-link-*.tmp

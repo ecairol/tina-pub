@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /e/
 
 Sitemap: https://tina.pub/sitemap.xml

@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>My Library · Tina Pub</title>
-	<meta name="description" content="The Anglo concertina tunes you saved on Tina Pub.">
+	<meta name="description" content="The Anglo concertina scales, chords and tunes you saved on Tina Pub.">
 	<meta name="robots" content="noindex">
 	<link rel="icon" href="/favicon.ico" sizes="48x48">
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -24,11 +24,12 @@
 				<h1>My library</h1>
 			</div>
 			<p id="library-count" class="meta library-count"></p>
-			<ol id="library-list" class="library-list"></ol>
-			<p id="library-empty" class="empty" hidden>Your library is empty. On the <a href="/tunes">Tunes</a> page, click the star next to the name of a tune to save it here.</p>
+			<div id="library-groups"></div>
+			<p id="library-empty" class="empty" hidden>Your library is empty. Click the star next to the title of a scale, a set of chords or a tune to save it here.</p>
+			<p class="hint library-note">My library is saved in this browser only. It does not move to your other devices, and clearing your browser data deletes it.</p>
 		</section>
 	</main>
 
-	<script type="module" src="/js/app.js"></script>
+	<script type="module" src="/js/pages/library.js"></script>
 </body>
 </html>
