@@ -379,9 +379,37 @@ main {
 	fill: currentColor;
 }
 
-.library h1 {
+.library h1,
+.contact h1 {
 	font-size: 2.75rem;
 	line-height: 1.05;
+}
+
+.contact-intro {
+	margin: 0.75rem 0 0;
+	max-width: 68ch;
+	color: var(--muted);
+}
+
+.contact .contact-form {
+	max-width: 36rem;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.contact-form textarea {
+	font: 1rem/1.5 var(--sans);
+}
+
+.contact-form .contact-done {
+	margin: 0;
+	font-weight: 600;
+}
+
+.subscribe-contact {
+	margin: 1rem 0 0;
+	font-size: var(--small);
+	color: var(--muted);
 }
 
 .library-count {
@@ -486,12 +514,12 @@ main {
 	justify-self: start;
 }
 
-.about #subscribe-status,
-.about .subscribe-done {
+.subscribe-form .subscribe-status,
+.subscribe-form .subscribe-done {
 	margin: 0;
 }
 
-#subscribe-status.is-error {
+.subscribe-status.is-error {
 	color: var(--missing);
 }
 
@@ -501,6 +529,36 @@ main {
 	width: 1px;
 	height: 1px;
 	opacity: 0;
+}
+
+.subscribe-block {
+	border-top: 1px solid var(--rule);
+	padding-top: 1.5rem;
+}
+
+.subscribe-block h2 {
+	font-size: 1.25rem;
+}
+
+.subscribe-block > p {
+	margin: 0.4rem 0 0;
+	max-width: 68ch;
+	color: var(--muted);
+}
+
+.subscribe-block .subscribe-form {
+	grid-template-columns: minmax(0, 14rem) minmax(0, 20rem) auto;
+	align-items: end;
+	gap: 0.9rem 1.25rem;
+	max-width: 44rem;
+	margin-top: 1rem;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.subscribe-block .subscribe-status,
+.subscribe-block .subscribe-done {
+	grid-column: 1 / -1;
 }
 
 .notice-actions {
@@ -1932,6 +1990,10 @@ body.no-concertina .measure.chord {
 /* Phone */
 
 @media (max-width: 700px) {
+	.subscribe-block .subscribe-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	main {
 		padding: 1.25rem 1rem 2rem;
 		gap: 1.75rem;

@@ -35,13 +35,13 @@
 				<label><input type="radio" name="source" value="abc"><span>ABC notation</span></label>
 			</div>
 			<div id="source-url" class="source-panel">
-				<label for="tune-url" class="label">Link to a tune on The Session</label>
+				<label for="tune-url" class="label">Link to a tune on The Session or Jam-da</label>
 				<form id="url-form" class="url-form" novalidate>
 					<input type="url" id="tune-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://thesession.org/tunes/475" aria-describedby="url-status">
 					<button type="submit" class="load-btn">Load</button>
 				</form>
 				<label class="field setting-field" hidden><span>Setting</span><select id="tune-setting"></select></label>
-				<p id="url-status" class="hint input-help" aria-live="polite">Paste the link of a tune page on thesession.org. The app loads its ABC notation.</p>
+				<p id="url-status" class="hint input-help" aria-live="polite">Paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/en/songs/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.</p>
 				<p class="hint input-help">Not sure what to play? Try <button type="button" class="link example" data-url="https://thesession.org/tunes/30">Off to California</button>, <button type="button" class="link example" data-url="https://thesession.org/tunes/55">The Kesh</button> or <button type="button" class="link example" data-url="https://thesession.org/tunes/475">King of the Fairies</button>.</p>
 			</div>
 			<div id="source-abc" class="source-panel" hidden>
@@ -94,21 +94,14 @@
 
 		<div class="page-intro colophon">
 			<h1>ABC to Anglo concertina tabs</h1>
-			<p>Paste a link from The Session or a tune in ABC notation to get a tab for the 30-button C/G Anglo concertina, with the button, the finger and the bellows direction for each note. Then play along at your own tempo.</p>
+			<p>Paste a link from The Session or Jam-da, or a tune in ABC notation to get a tab for the 30-button C/G Anglo concertina, with the button, the finger and the bellows direction for each note. Then play along at your own tempo.</p>
 		</div>
 	</main>
 
 	<dialog id="library-full" class="about notice" aria-labelledby="library-full-title">
 		<h2 id="library-full-title">Your library is full</h2>
 		<p>You can save 8 tunes for now. We are working on a plan with more tunes and your own account.</p>
-		<form id="subscribe-form" class="subscribe-form" novalidate>
-			<p class="subscribe-lead">Get an email when it is ready.</p>
-			<label class="subscribe-field"><span>Name</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>
-			<label class="subscribe-field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
-			<input type="text" name="website" class="subscribe-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
-			<button type="submit" class="load-btn">Let me know</button>
-			<p id="subscribe-status" class="hint" aria-live="polite">We use your email only for news about Tina Pub.</p>
-		</form>
+		<div data-subscribe="library-full"></div>
 		<form method="dialog" class="notice-actions">
 			<a href="/library" class="link">Open My library</a>
 			<button class="link">Close</button>

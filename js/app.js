@@ -4,6 +4,7 @@ import { SYSTEMS, ROWS, ROW_LABELS, DEFAULT_FINGERS, buildButtons } from './layo
 import * as audio from './audio.js';
 import { SCALES, DEFAULT_SCALE, PATTERNS, scaleAbc } from './scales.js';
 import { parseTuneUrl, fetchTune, settingAbc, tuneUrl, keyField } from './thesession.js';
+import { parseJamdaUrl, fetchJamdaTune, jamdaAbc, jamdaUrl, jamdaPage } from './jamda.js';
 import { keyChords, chordVoicings, openChord, octaveChord, defaultPick, voicingKey } from './chords.js';
 import { renderShell } from './shell.js';
 
@@ -581,8 +582,10 @@ function renderChordList() {
 function render() {
 	state.buttons = buildButtons(SYSTEMS[state.system]);
 	document.body.dataset.palette = state.palette;
-	if (PAGE === 'library') {
-		renderLibrary();
+	if (PAGE === 'library' || PAGE === 'contact') {
+		if (PAGE === 'library') {
+			renderLibrary();
+		}
 		return;
 	}
 	const words = state.dirStyle === 'words';
@@ -1064,17 +1067,33 @@ function setTuneSource(source) {
 	store.set('tuneSource', source);
 }
 
-function urlStatus(text, { error = false, tune, setting } = {}) {
+const TUNE_SITES = {
+	session: { label: 'The Session', fetch: fetchTune, abc: settingAbc, url: tuneUrl, key: keyField },
+	jamda: { label: 'Jam-da', fetch: fetchJamdaTune, abc: jamdaAbc, url: jamdaUrl, key: (key) => key },
+};
+const siteOf = (tune) => TUNE_SITES[tune.site] || TUNE_SITES.session;
+const URL_HELP = 'Paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.';
+
+const outLink = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text, target: '_blank', rel: 'noopener' });
+
+function urlStatus(text, { error = false, tune, setting, link } = {}) {
 	const status = $('#url-status');
 	status.classList.toggle('is-error', error);
 	status.textContent = text;
-	if (tune) {
-		const a = document.createElement('a');
-		a.href = tuneUrl(tune, setting);
-		a.target = '_blank';
-		a.rel = 'noopener';
-		a.textContent = 'The Session';
-		status.append(a, '.');
+	if (link) {
+		status.append(outLink(link.href, link.text), '.');
+	}
+	if (!tune) {
+		return;
+	}
+	status.append(outLink(siteOf(tune).url(tune, setting), siteOf(tune).label), '.');
+	// Jam-da asks for credit to the original source and its licence.
+	if (setting?.source) {
+		status.append(' Source: ', setting.source.url ? outLink(setting.source.url, setting.source.name) : setting.source.name);
+		if (setting.licence) {
+			status.append(', licence ', setting.licence.url ? outLink(setting.licence.url, setting.licence.code) : setting.licence.code);
+		}
+		status.append('.');
 	}
 }
 
@@ -1085,13 +1104,14 @@ function showSessionTune(tune, settingId) {
 	if (!tune) {
 		store.set('sessionTune', null);
 		$('#tune-url').value = '';
-		urlStatus('Paste the link of a tune page on thesession.org. The app loads its ABC notation.');
+		urlStatus('');
+		$('#url-status').innerHTML = URL_HELP;
 		return;
 	}
 	const setting = tune.settings.find((x) => x.id === settingId) || tune.settings[0];
 	select.innerHTML = '';
 	tune.settings.forEach((x, i) => {
-		const label = [`${i + 1}`, keyField(x.key), [x.member, x.year].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+		const label = [`${i + 1}`, siteOf(tune).key(x.key), [x.member, x.year].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 		select.add(new Option(label, x.id, false, x.id === setting.id));
 	});
 	const kind = tune.type ? `, a ${tune.type}` : '';
@@ -1103,28 +1123,33 @@ function showSessionTune(tune, settingId) {
 function loadSetting(tune, settingId) {
 	const setting = showSessionTune(tune, settingId);
 	store.set('sessionTune', { ...tune, current: setting.id });
-	$('#abc').value = settingAbc(tune, setting);
+	$('#abc').value = siteOf(tune).abc(tune, setting);
 	$('#abc').dispatchEvent(new Event('input'));
 }
 
 let tuneRequest;
 async function loadTuneUrl() {
-	const ref = parseTuneUrl($('#tune-url').value);
+	const ref = parseJamdaUrl($('#tune-url').value) || parseTuneUrl($('#tune-url').value);
 	if (!ref) {
-		urlStatus('Paste a link to a tune on thesession.org, for example https://thesession.org/tunes/475.', { error: true });
+		urlStatus('Paste a link to a tune on thesession.org or jamda.app, for example https://thesession.org/tunes/475.', { error: true });
 		return;
 	}
+	const site = TUNE_SITES[ref.site];
 	tuneRequest?.abort();
 	const request = (tuneRequest = new AbortController());
 	urlStatus('Loading the tune…');
 	try {
-		const tune = await fetchTune(ref.id, request.signal);
+		const tune = await site.fetch(ref.id, request.signal);
 		loadSetting(tune, ref.setting);
 	} catch (err) {
 		if (err.name === 'AbortError') {
 			return;
 		}
-		urlStatus(err.message === 'not-found' ? 'The Session has no tune at this link. Check the number in the link.' : 'The tune did not load. Check your connection, or paste the ABC notation instead.', { error: true });
+		if (err.message === 'closed') {
+			urlStatus('This tune is not open for export. ', { error: true, link: { href: jamdaPage(ref.id), text: 'Open it on Jam-da' } });
+		} else {
+			urlStatus(err.message === 'not-found' ? `${site.label} has no tune at this link. Check the link.` : 'The tune did not load. Check your connection, or paste the ABC notation instead.', { error: true });
+		}
 	}
 }
 
@@ -1141,10 +1166,12 @@ function currentEntry() {
 	}
 	const session = store.get('sessionTune', null);
 	const index = session ? session.settings.findIndex((x) => x.id === session.current) : -1;
-	if (index >= 0 && settingAbc(session, session.settings[index]) === abc) {
+	const site = session && siteOf(session);
+	if (index >= 0 && site.abc(session, session.settings[index]) === abc) {
 		const setting = session.settings[index];
-		const meta = [session.type && session.type[0].toUpperCase() + session.type.slice(1), `Setting ${index + 1}`, keyField(setting.key), 'The Session'];
-		return { id: `session:${setting.id}`, title: session.name, meta: meta.filter(Boolean).join(' · '), url: tuneUrl(session, setting) };
+		const meta = [session.type && session.type[0].toUpperCase() + session.type.slice(1), `Setting ${index + 1}`, site.key(setting.key), site.label];
+		const id = session.site === 'jamda' ? `jamda:${session.id}:${setting.id}` : `session:${setting.id}`;
+		return { id, title: session.name, meta: meta.filter(Boolean).join(' · '), url: site.url(session, setting) };
 	}
 	const meta = [state.tune.key && `Key: ${state.tune.key}`, state.tune.meter, 'ABC'];
 	return { id: `abc:${hashText(abc)}`, title: state.title, meta: meta.filter(Boolean).join(' · '), abc };
@@ -1171,13 +1198,21 @@ function reportLibraryFull() {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function showSubscribed() {
-	$('#subscribe-form').replaceChildren(Object.assign(document.createElement('p'), { className: 'subscribe-done', textContent: 'Thank you. We will email you when the plan is ready.' }));
+	document.querySelectorAll('.subscribe-form[data-source]').forEach((form) => form.replaceChildren(Object.assign(document.createElement('p'), { className: 'subscribe-done', textContent: 'Thank you. We will email you when new features are available.' })));
+}
+
+function initSubscribe() {
+	if (store.get('subscribed', false)) {
+		showSubscribed();
+		return;
+	}
+	document.querySelectorAll('.subscribe-form[data-source]').forEach((form) => form.addEventListener('submit', subscribe));
 }
 
 async function subscribe(e) {
 	e.preventDefault();
 	const form = e.currentTarget;
-	const status = $('#subscribe-status');
+	const status = form.querySelector('.subscribe-status');
 	const data = Object.fromEntries(new FormData(form));
 	data.name = data.name.trim();
 	data.email = data.email.trim();
@@ -1197,7 +1232,7 @@ async function subscribe(e) {
 	status.classList.remove('is-error');
 	status.textContent = 'Sending…';
 	try {
-		const res = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, source: 'library-full' }) });
+		const res = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, source: form.dataset.source }) });
 		const reply = await res.json().catch(() => null);
 		if (!res.ok || !reply?.ok) {
 			throw new Error(String(res.status));
@@ -1207,6 +1242,39 @@ async function subscribe(e) {
 	} catch {
 		status.classList.add('is-error');
 		status.textContent = 'The form did not send. Try again later.';
+		button.disabled = false;
+	}
+}
+
+async function sendContact(e) {
+	e.preventDefault();
+	const form = e.currentTarget;
+	const status = $('#contact-status');
+	const data = Object.fromEntries(new FormData(form));
+	for (const key of ['name', 'email', 'message']) {
+		data[key] = data[key].trim();
+	}
+	const problem = !data.name ? ['name', 'Type your name.'] : !EMAIL_PATTERN.test(data.email) ? ['email', 'Type a valid email address.'] : !data.message ? ['message', 'Type a message.'] : null;
+	if (problem) {
+		status.classList.add('is-error');
+		status.textContent = problem[1];
+		form.elements[problem[0]].focus();
+		return;
+	}
+	const button = form.querySelector('button');
+	button.disabled = true;
+	status.classList.remove('is-error');
+	status.textContent = 'Sending…';
+	try {
+		const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+		const reply = await res.json().catch(() => null);
+		if (!res.ok || !reply?.ok) {
+			throw new Error(String(res.status));
+		}
+		form.replaceChildren(Object.assign(document.createElement('p'), { className: 'contact-done', textContent: 'Thank you for your message. I will get back to you shortly.' }));
+	} catch {
+		status.classList.add('is-error');
+		status.textContent = 'The message did not send. Try again later.';
 		button.disabled = false;
 	}
 }
@@ -1311,13 +1379,9 @@ function initTuneSource() {
 	});
 	const saved = store.get('sessionTune', null);
 	if (saved) {
-		$('#tune-url').value = tuneUrl(saved);
+		$('#tune-url').value = siteOf(saved).url(saved);
 		showSessionTune(saved, saved.current);
 	}	$('#star').addEventListener('click', toggleStar);
-	$('#subscribe-form').addEventListener('submit', subscribe);
-	if (store.get('subscribed', false)) {
-		showSubscribed();
-	}
 	$('#library-full').addEventListener('click', (e) => {
 		if (e.target === e.currentTarget) {
 			e.currentTarget.close();
@@ -1328,6 +1392,7 @@ function initTuneSource() {
 
 function init() {
 	renderShell(PAGE);
+	initSubscribe();
 	$('#sound').checked = state.sound;
 	updateSoundHint();
 
@@ -1411,6 +1476,8 @@ function init() {
 		}
 	} else if (PAGE === 'library') {
 		initLibraryPage();
+	} else if (PAGE === 'contact') {
+		$('#contact-form').addEventListener('submit', sendContact);
 	} else {
 		initPlayControls('tuneTempo');
 		initSkipCountdown();
@@ -1472,7 +1539,7 @@ function init() {
 		}
 	});
 
-	if (PAGE !== 'library') {
+	if (PAGE !== 'library' && PAGE !== 'contact') {
 		initTabEvents();
 	}
 

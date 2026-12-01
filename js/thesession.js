@@ -17,7 +17,7 @@ const METER_BY_TYPE = {
 export function parseTuneUrl(text) {
 	const s = (text || '').trim();
 	const m = s.match(/thesession\.org\/tunes\/(\d+)(?:[^#]*#setting(\d+))?/i) || s.match(/^(\d+)$/);
-	return m ? { id: Number(m[1]), setting: m[2] ? Number(m[2]) : null } : null;
+	return m ? { site: 'session', id: Number(m[1]), setting: m[2] ? Number(m[2]) : null } : null;
 }
 
 export async function fetchTune(id, signal) {
@@ -30,6 +30,7 @@ export async function fetchTune(id, signal) {
 		throw new Error('empty');
 	}
 	return {
+		site: 'session',
 		id: d.id,
 		name: d.name || 'Untitled',
 		type: d.type || '',

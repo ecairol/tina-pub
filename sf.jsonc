@@ -11,6 +11,7 @@
 		{ "source": "/chords.html", "destination": "/chords", "status": 301 },
 		{ "source": "/tunes.html", "destination": "/tunes", "status": 301 },
 		{ "source": "/library.html", "destination": "/library", "status": 301 },
+		{ "source": "/contact.html", "destination": "/contact", "status": 301 },
 		{ "source": "/LocalValetDriver.php", "destination": "/", "status": 301 },
 		{ "source": "/AGENTS.md", "destination": "/", "status": 301 }
 	]
