@@ -19,8 +19,6 @@ export const state = {
 	chords: [],
 	chordPicks: store.get('chordPicks', {}),
 	chordVoicings: store.get('chordVoicings', {}),
-	chordList: store.get('chordList', []),
-	list: [],
 };
 
 // "Only note" hides every concertina mark, for players of other instruments.

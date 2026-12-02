@@ -29,56 +29,56 @@
 	<header class="topbar controls" id="topbar"></header>
 
 	<main>
-		<section class="sheet">
-			<div class="sheet-head">
-				<div class="title-row">
+		<div class="chords-layout">
+			<section class="sheet chords-explore">
+				<div class="sheet-head">
 					<h2 class="title-picker"><span>Chords in</span><select id="chord-key" class="title-select" aria-label="Key"></select></h2>
+					<div class="tune-line controls">
+						<label class="field"><span>Chords</span><select id="chord-set"><option value="main">Main 3</option><option value="all">All major and minor</option></select></label>
+					</div>
+				</div>
+				<div class="sheet-sub">
+					<div class="segmented controls tune-fingering" role="radiogroup" aria-label="Chord notes">
+						<label><input type="radio" name="chord-voicing" value="full"><span>Full chords</span></label>
+						<label><input type="radio" name="chord-voicing" value="open"><span>Without thirds</span></label>
+					</div>
+					<p id="tune-meta" class="meta"></p>
+					<fieldset class="legend concertina-only">
+						<legend>Legend</legend>
+						<span class="lg"><b class="hand-L">L</b> Left hand</span>
+						<span class="lg"><b class="hand-R">R</b> Right hand</span>
+						<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
+						<span class="lg" id="legend-push"></span>
+						<span class="lg" id="legend-pull"></span>
+					</fieldset>
+				</div>
+				<p class="hint controls">Each box is one chord: press all its buttons together, in the same bellows direction. Click <svg class="inline-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> or a note to see another way to play a chord. Click <svg class="inline-icon" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg> to hear one chord. Click <svg class="inline-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> to add it to your progression.</p>
+				<div id="output"></div>
+			</section>
+			<aside class="sheet progression" aria-labelledby="progression-title">
+				<div class="title-row">
+					<h2 id="progression-title">Progression</h2>
 					<span data-star></span>
 				</div>
-				<div class="tune-line controls">
-					<label class="field"><span>Chords</span><select id="chord-set"><option value="main">Main 3</option><option value="all">All major and minor</option></select></label>
-					<label class="field"><span>Play as</span><select id="chord-style"><option value="block">Together</option><option value="arpeggio">Arpeggio</option></select></label>
+				<p id="list-meta" class="meta progression-name"></p>
+				<p class="progression-new"><button type="button" id="new-progression" class="link">New progression</button></p>
+				<div class="list-tools controls">
+					<label class="field bare"><span>Play as</span><select id="chord-style"><option value="block">Together</option><option value="arpeggio">Arpeggio</option></select></label>
+					<label class="field bare"><span>Meter</span><select id="chord-meter"></select></label>
+					<label class="field bare"><span>Tempo</span><input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit"><span id="tempo-unit" class="unit">BPM</span></label>
+					<div class="play-group">
+						<button type="button" id="play-list" class="play-toggle" aria-pressed="false">
+							<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>
+							<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>
+							<span class="play-label">Play</span>
+						</button>
+						<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+						<label class="check skip-count"><input type="checkbox" id="loop"> Loop</label>
+					</div>
 				</div>
-			</div>
-			<div class="sheet-sub">
-				<div class="segmented controls tune-fingering" role="radiogroup" aria-label="Chord notes">
-					<label><input type="radio" name="chord-voicing" value="full"><span>Full chords</span></label>
-					<label><input type="radio" name="chord-voicing" value="open"><span>Without thirds</span></label>
-				</div>
-				<p id="tune-meta" class="meta"></p>
-				<fieldset class="legend concertina-only">
-					<legend>Legend</legend>
-					<span class="lg"><b class="hand-L">L</b> Left hand</span>
-					<span class="lg"><b class="hand-R">R</b> Right hand</span>
-					<span class="lg">1 index · 2 middle · 3 ring · 4 pinky</span>
-					<span class="lg" id="legend-push"></span>
-					<span class="lg" id="legend-pull"></span>
-				</fieldset>
-			</div>
-			<p class="hint controls">Each box is one chord: press all its buttons together, in the same bellows direction. Click <svg class="inline-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> or a note to see another way to play a chord. Click <svg class="inline-icon" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg> to hear one chord. Click <svg class="inline-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> to add it to My chords.</p>
-			<div id="output"></div>
-		</section>
-
-		<section class="sheet chord-list-wrap" aria-labelledby="list-title">
-			<div class="sheet-head">
-				<h2 id="list-title">My chords</h2>
-				<p id="list-meta" class="meta"></p>
-			</div>
-			<div class="list-tools controls">
-				<label class="field bare"><span>Meter</span><select id="chord-meter"></select></label>
-				<label class="field bare"><span>Tempo</span><input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit"><span id="tempo-unit" class="unit">BPM</span></label>
-				<div class="play-group">
-				<button type="button" id="play-list" class="play-toggle" aria-pressed="false">
-						<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>
-						<svg class="icon-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>
-						<span class="play-label">Play list</span>
-					</button>
-					<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
-				</div>
-				<button type="button" id="clear-list" class="link">Clear list</button>
-			</div>
-			<div id="chord-list"></div>
-		</section>
+				<div id="chord-list"></div>
+			</aside>
+		</div>
 
 		<section class="keyboard-wrap concertina-only" id="keyboard-wrap"></section>
 

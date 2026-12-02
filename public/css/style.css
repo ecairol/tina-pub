@@ -10,6 +10,7 @@
 	--lane-line: #e2e2db;
 	--card-line: #3a3a35;
 	--panel: #f1f2ee;
+	--well: #f5f5f1;
 	--accent: #1e5a3c;
 	--accent-bg: #e3eee6;
 	--focus: #2f7a52;
@@ -52,6 +53,7 @@
 	--lane-line: #2c302d;
 	--card-line: #9a9c94;
 	--panel: #222623;
+	--well: #0e100f;
 	--accent: #8fc9a5;
 	--accent-bg: #1d3327;
 	--focus: #8fc9a5;
@@ -86,6 +88,7 @@
 	--lane-line: #4a2f23;
 	--card-line: #c8a684;
 	--panel: #3f271d;
+	--well: #24150f;
 	--accent: #eaa53f;
 	--accent-bg: #4d331c;
 	--focus: #eaa53f;
@@ -367,8 +370,13 @@ main {
 	transition: fill 0.15s, color 0.15s;
 }
 
-.star-toggle:hover {
+.star-toggle:hover:not(:disabled) {
 	color: var(--ink);
+}
+
+.star-toggle:disabled {
+	opacity: 0.35;
+	cursor: default;
 }
 
 .star-toggle[aria-pressed="true"] {
@@ -562,8 +570,68 @@ main {
 	grid-column: 1 / -1;
 }
 
-.chord-list-wrap .sheet-head h2 {
+.progression h2 {
 	font-size: 1.6rem;
+}
+
+.progression-name {
+	margin-top: 0.25rem;
+	min-height: 1.4em;
+	font-weight: 600;
+	color: var(--ink);
+}
+
+/* Chords: explore a key, and build a progression beside it. */
+.chords-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2.25rem;
+}
+
+/* On narrow screens the progression comes first, so the + of each chord has a visible target. */
+.chords-layout .progression {
+	order: -1;
+	border-top: 0;
+	padding: 1.25rem 1rem;
+	background: var(--well);
+}
+
+.progression-new {
+	margin: 0.35rem 0 0;
+	font-size: var(--small);
+}
+
+@media (min-width: 1100px) {
+	.chords-layout {
+		grid-template-columns: minmax(0, 1fr) minmax(400px, 30rem);
+		gap: 0 2.5rem;
+		align-items: start;
+	}
+
+	.chords-layout .chords-explore {
+		border-top: 0;
+		padding-top: 0.5rem;
+	}
+
+	/* The progression stays in view while the learner explores. Its chords drop the lane names; the explorer shows them. */
+	.chords-layout .progression {
+		order: 0;
+		position: sticky;
+		top: 6rem;
+		max-height: calc(100vh - 7rem);
+		overflow-y: auto;
+		padding: 1.5rem 1.75rem;
+		--gutter: 0px;
+	}
+
+	.progression .gutter {
+		display: none;
+	}
+
+	/* The narrow panel wraps its settings, so the middots would start lines. */
+	.progression .list-tools > .field + .field::before {
+		content: none;
+	}
 }
 
 .inline-icon {

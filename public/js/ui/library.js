@@ -1,13 +1,17 @@
 import { store } from '../core/store.js';
 import { $ } from '../core/dom.js';
 
-// My library: starred tunes, scales and chord sets, saved in this browser. Entries saved before
-// scales and chords existed have no kind, so they read as tunes.
-export const readLibrary = () => store.get('library', []).map((entry) => ({ kind: 'tune', ...entry }));
+// My library: starred tunes, scales and chord progressions, saved in this browser. Entries saved before
+// scales existed have no kind, so they read as tunes. "chords" entries (a whole key) are no longer made.
+export const readLibrary = () =>
+	store
+		.get('library', [])
+		.map((entry) => ({ kind: 'tune', ...entry }))
+		.filter((entry) => entry.kind !== 'chords');
 
 export const writeLibrary = (library) => store.set('library', library);
 
-export const LIBRARY_PAGES = { tune: '/tunes', scale: '/', chords: '/chords' };
+export const LIBRARY_PAGES = { tune: '/tunes', scale: '/', progression: '/chords' };
 
 // The page's builder of the entry on screen, or null when there is nothing to save.
 let entryOnScreen = () => null;
@@ -49,6 +53,7 @@ export function updateStar() {
 		}
 	}
 	const saved = index >= 0;
+	star.disabled = !entry;
 	star.setAttribute('aria-pressed', String(saved));
 	star.title = saved ? 'Remove from My library' : 'Save to My library';
 	star.setAttribute('aria-label', star.title);

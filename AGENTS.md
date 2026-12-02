@@ -76,13 +76,17 @@ The three pages share one header, one Settings panel and one keyboard diagram.
   - G5: pull G3 D4 G4 on the left C row and accidental row.
   - A5: push A3 E4 on the left hand.
   - B5: push B3 and B4 on the left G row, plus B5 on the right G row. The search cannot find this voicing because it uses both hands, so the code adds it to the list.
-- Play as: Together (strike on each beat) or Arpeggio (one note per eighth note). With Arpeggio, the ▶ of one chord plays one bar of the arpeggio at the My chords meter and tempo, with no count-in. With Together, it strikes the chord once.
-- The chords of the key play one at a time only, with their ▶ buttons. There is no Play for the whole key.
-- Meter, Tempo, Play list and Skip countdown sit in the My chords box.
+- The page has two parts: the chords of the key to explore, and the Progression panel. On screens 1100px and wider, the panel is a second column on the right. It stays in view (sticky) while the learner scrolls, and its chords drop the lane names. On narrower screens the panel comes first, above the chords of the key.
+- Each chord of the key has ↻ (next voicing), + (add to the progression) and a green ▶ (play this chord). The chords of the key play one at a time only. There is no Play for the whole key.
+- + adds the chord exactly as it shows: full or without thirds, with its current voicing. A progression item is `{ raw, mode: 'open' | 'full', pick }`, where `pick` is the voicing key of its buttons. Later changes to the toggle or to ↻ above do not change the item. A different system voices the item again and keeps the same buttons when they still fit.
+- Progression: the title is "Progression", and the line under it names the chords with spaces, for example "G5 Em C5". Each item has × and ▶ only. Its cards do not change voicing on click.
+- The panel has a mild, slightly darker background (`--well`, set per theme). It holds the playback settings: Play as, Meter, Tempo, Play, Skip countdown and Loop.
+  - Loop: Play starts the progression again after the last chord, with no new count-in, until Stop. A change of the box applies during playback. The ▶ of one chord never loops. The choice is saved (key `chordLoop`) and kept in the library entry.
+  - Play as: Together (strike on each beat) or Arpeggio (one note per eighth note). With Arpeggio, the ▶ of one chord plays one bar of the arpeggio at the panel's meter and tempo, with no count-in. With Together, it strikes the chord once.
   - Meter: 4/4, 2/2, 2/4, 3/4, 6/8, 9/8, 12/8. Each chord lasts one bar.
-  - Tempo counts the beats of the meter. A one-bar count-in plays before the music.
-- Each chord box has ↻ (next voicing), + (add to My chords) and a green ▶ (play this chord).
-- My chords: the learner builds a progression. Each item has ↻, × and ▶. Play list plays the list in order, after a one-bar count-in.
+  - Tempo counts the beats of the meter. Play plays the progression in order, after a one-bar count-in.
+- The star next to "Progression" saves the progression to My library. It is off while the progression is empty. A progression gets an id the first time it is starred or shown with chords, and keeps it while the learner edits it.
+- "New progression" (a link under the chord names) empties the panel and starts a new progression. A starred progression stays in My library. If the progression is not in My library, the first click asks for a second click ("This one is not in My library. Click again to start a new one.").
 
 ### Tunes (`tunes.html`, for advanced learners)
 
@@ -99,20 +103,20 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 ### Library (`library.html`)
 
-- My library holds starred scales, chord sets and tunes, with no limit. It lives in `localStorage` in this browser (key `library`). A footnote on the page says so. The page has `noindex` and is not in `sitemap.xml`.
+- My library holds starred scales, chord progressions and tunes, with no limit. It lives in `localStorage` in this browser (key `library`). A footnote on the page says so. The page has `noindex` and is not in `sitemap.xml`.
 - The star (`#star`) sits next to the title on Scales, Chords and Tunes. `ui/shell.js` puts it in place of the `[data-star]` placeholder. `ui/library.js` (`initStar`, `updateStar`, `savedEntry`) handles it for all three pages.
-- The page groups entries under Tunes, Scales and Chords. A click opens the entry on its page with `?saved=<id>` (`LIBRARY_PAGES`). The page restores the entry, then removes the query from the address. × removes an entry.
+- The page groups entries under Tunes, Scales and Progressions. A click opens the entry on its page with `?saved=<id>` (`LIBRARY_PAGES`). The page restores the entry, then removes the query from the address. × removes an entry.
 - An entry has `kind`, `id`, `title` and `meta`, plus the setup of that kind. The id names the item. The setup is what the learner changes while practicing:
 
 | Kind | Id | Setup |
 | --- | --- | --- |
 | `scale` | `scale:<scale>:<pattern>:<octaves>` | Fingering style, tempo, moved notes |
-| `chords` | `chords:<key>` | Chord set (Main 3 or all), Full chords or Without thirds, Play as, meter, tempo, My chords, the voicing (↻) of each chord |
+| `progression` | `progression:<time>` | Its items (each chord with its notes and voicing), Play as, meter, tempo, Loop. The title is the chord names, for example "G5 Em C5". |
 | `tune` | `session:<setting>`, `jamda:<slug>:<setting>` or `abc:<hash>` | The link or the ABC, fingering style, tempo, moved notes |
 
 - Moved notes are the saved button choices of that item (`choicesOnScreen` in `ui/choices.js`), for every system.
-- While a starred item is on screen, each render and each tempo or meter change copies the latest setup into its entry (`updateStar`). So My library always opens an item the way the learner left it. My chords is one list for all keys, so it belongs to the starred key that is on screen when it changes.
-- Entries saved before scales and chords existed have no `kind`. They read as tunes.
+- While a starred item is on screen, each render and each tempo or meter change copies the latest setup into its entry (`updateStar`). So My library always opens an item the way the learner left it.
+- Entries saved before scales existed have no `kind`. They read as tunes. Old `chords` entries (a whole key) are dropped.
 
 ### Keep me up to date
 
@@ -216,7 +220,7 @@ Other rules:
 | `theme`, `system`, `palette`, `dirStyle`, `sound`, `instrument`, `pinKeyboard` | Settings |
 | `styles` | Fingering per tune title |
 | `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `skipCountdown` | Scales page |
-| `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicings`, `chordPicks`, `chordList` | Chords page |
+| `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicings`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
 | `library`, `subscribed` | My library entries, and whether this device signed up for news |
 | `abc`, `tuneTempo`, `tuneSource`, `sessionTune` | Tunes page (`sessionTune` holds the loaded tune and its settings) |
 | `choices` | Button choices per page, system and tune (Scales and Tunes) |
@@ -248,7 +252,7 @@ Save test screenshots in `.playwright-mcp/` and delete them with `trash` when do
 - Endings other than 1 and 2 are not supported. ABC chords play their top note only.
 - Ideas the owner has not decided on yet:
   - Bars per chord.
-  - A loop for My chords.
+  - A loop for the progression.
   - A metronome click.
   - Flashing the cards that change when the System changes.
 - Before launch on tina.pub:

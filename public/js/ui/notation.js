@@ -39,7 +39,14 @@ export const CARD = 40;
 export const MEASURE_EXTRA = 18;
 const GUTTER = 88;
 
-export const gutterWidth = () => (noteOnly() ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')) || GUTTER);
+// The lane-name column of a container. CSS can hide it per container by setting --gutter to 0.
+export const gutterWidth = (el = document.documentElement) => {
+	if (noteOnly()) {
+		return 0;
+	}
+	const width = parseFloat(getComputedStyle(el).getPropertyValue('--gutter'));
+	return Number.isNaN(width) ? GUTTER : width;
+};
 // "Only note" puts every card in one lane with no lane names.
 export const laneOf = (row) => (noteOnly() ? 1 : LANE[row]);
 export const laneLines = () => (noteOnly() ? [1] : [1, 2, 3]).map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
@@ -130,7 +137,7 @@ function measureHtml(m) {
 }
 
 export function renderTune(tune) {
-	const avail = $('#output').clientWidth - gutterWidth();
+	const avail = $('#output').clientWidth - gutterWidth($('#output'));
 	const lines = tune.lines.map(buildMeasures);
 	numberBars(lines.flat());
 	const rows = packRows(lines, avail, measureWidth);

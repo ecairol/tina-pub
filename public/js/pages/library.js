@@ -5,7 +5,7 @@ import { LIBRARY_PAGES, readLibrary, writeLibrary } from '../ui/library.js';
 const GROUPS = [
 	{ kind: 'tune', title: 'Tunes' },
 	{ kind: 'scale', title: 'Scales' },
-	{ kind: 'chords', title: 'Chords' },
+	{ kind: 'progression', title: 'Progressions' },
 ];
 
 const REMOVE_ICON =

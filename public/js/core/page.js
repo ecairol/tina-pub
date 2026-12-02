@@ -8,6 +8,7 @@ export const page = {
 	steps: () => [],
 	meter: () => meterOrDefault(null),
 	countIn: () => 3,
+	loop: () => false,
 };
 
 export function definePage(hooks) {

@@ -8,7 +8,7 @@ import { $ } from '../core/dom.js';
 
 // Playback, the count-in, Stop, and sound on hover.
 // A step sounds one note or one chord for a number of beats and lights up its cards.
-export const player = { timer: null, index: 0, steps: [], button: null, active: false, flashTimer: null };
+export const player = { timer: null, index: 0, steps: [], button: null, active: false, flashTimer: null, loop: false };
 
 const tempo = () => Number($('#tempo').value || 80);
 
@@ -41,6 +41,7 @@ export function stopPlayback() {
 		button.querySelector('.play-label').textContent = button.dataset.label;
 	});
 	player.button = null;
+	player.loop = false;
 	setActive(false);
 }
 
@@ -99,6 +100,9 @@ export function lightUp(select) {
 
 export function playStep() {
 	clearPlayHighlight();
+	if (player.index >= player.steps.length && player.loop && player.steps.length) {
+		player.index = 0;
+	}
 	const step = player.steps[player.index];
 	if (!step) {
 		stopPlayback();
@@ -117,6 +121,7 @@ async function startPlayback(button = $('#play')) {
 	stopPlayback();
 	clearTimeout(player.flashTimer);
 	player.button = button;
+	player.loop = Boolean(page.loop?.());
 	setActive(true);
 	setPlayButton(true, 'Loading…');
 	await audio.unlock();
