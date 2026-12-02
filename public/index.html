@@ -39,7 +39,7 @@
 				<div class="tune-line controls practice-controls">
 					<label class="field bare"><span>Pattern</span><select id="pattern"></select></label>
 					<label class="field bare"><span>Octaves</span><select id="octaves"><option value="1">1</option><option value="2">2</option></select><span class="unit" aria-hidden="true">octaves</span></label>
-					<label class="field bare"><span>Tempo</span><input type="number" id="tempo" min="40" max="220" step="5" value="80" aria-describedby="tempo-unit"><span id="tempo-unit" class="unit">BPM</span></label>
+					<label class="field bare"><span>Tempo</span><input type="number" id="tempo" min="40" max="220" step="5" value="100" aria-describedby="tempo-unit"><span id="tempo-unit" class="unit">BPM</span></label>
 					<div class="play-group">
 					<button type="button" id="play" class="play-toggle" aria-pressed="false">
 						<svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>
@@ -47,6 +47,7 @@
 						<span class="play-label">Play</span>
 					</button>
 						<label class="check skip-count"><input type="checkbox" id="skip-countdown"> Skip countdown</label>
+						<label class="check skip-count"><input type="checkbox" id="loop"> Loop</label>
 					</div>
 				</div>
 			</div>

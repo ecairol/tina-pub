@@ -60,10 +60,11 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 ### Scales (`index.html`, main page)
 
-- 21 scales, grouped by letter. The default is C major. The scale select sits in the tab title: "[C major] scale".
+- 21 scales, grouped by letter. The default is D major (`START_SCALE` in `pages/scales.js`). The scale select sits in the tab title: "[C major] scale".
 - Patterns: Normal, Groups of 3, Groups of 4, Thirds.
 - Octaves: 1 or 2. The app picks the start octave that the instrument can play.
-- Tempo in BPM, a 3-beat count-in, Skip countdown, Play and Stop.
+- Tempo in BPM (default 100), a 3-beat count-in, Skip countdown, Loop, Play and Stop. Play, Skip countdown and Loop sit on their own line below Pattern.
+- Loop: Play starts the scale again after the last note, with no new count-in, until Stop. A looped scale drops its last tonic (the next pass starts on it), so the notation shows one note fewer. A change of the box stops playback and draws the scale again. The choice is saved (key `practiceLoop`) and kept in the library entry.
 - Fingering toggle under the title: Along the rows or Across the rows.
 
 ### Chords (`chords.html`)
@@ -111,7 +112,7 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 | Kind | Id | Setup |
 | --- | --- | --- |
-| `scale` | `scale:<scale>:<pattern>:<octaves>` | Fingering style, tempo, moved notes |
+| `scale` | `scale:<scale>:<pattern>:<octaves>` | Fingering style, tempo, Loop, moved notes |
 | `progression` | `progression:<time>` | Its items (each chord with its notes and voicing), Play as, meter, tempo, Loop. The title is the chord names, for example "G5 Em C5". |
 | `tune` | `session:<setting>`, `jamda:<slug>:<setting>` or `abc:<hash>` | The link or the ABC, fingering style, tempo, moved notes |
 
@@ -220,7 +221,7 @@ Other rules:
 | --- | --- |
 | `theme`, `system`, `palette`, `dirStyle`, `sound`, `instrument`, `pinKeyboard` | Settings |
 | `styles` | Fingering per tune title |
-| `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `skipCountdown` | Scales page |
+| `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `practiceLoop`, `skipCountdown` | Scales page |
 | `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicings`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
 | `library`, `subscribed` | My library entries, and whether this device signed up for news |
 | `abc`, `tuneTempo`, `tuneSource`, `sessionTune` | Tunes page (`sessionTune` holds the loaded tune and its settings) |

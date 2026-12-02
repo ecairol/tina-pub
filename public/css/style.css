@@ -840,6 +840,10 @@ input[type="url"]:focus-visible,
 	flex-wrap: wrap;
 }
 
+.practice-controls .play-group {
+	flex-basis: 100%;
+}
+
 .play-toggle {
 	display: inline-flex;
 	align-items: center;

@@ -24,6 +24,14 @@ test('every note of a G major scale gets a button on a Wheatstone', () => {
 	assert.ok(result.every(Boolean));
 });
 
+test('a looped scale drops its last tonic', () => {
+	const plain = parseABC(scaleAbc('D-major', 1)).notes;
+	const looped = parseABC(scaleAbc('D-major', 1, 'normal', 0, true)).notes;
+	assert.equal(looped.length, plain.length - 1);
+	assert.equal(looped[0].midi, plain.at(-1).midi);
+	assert.notEqual(looped.at(-1).midi, looped[0].midi);
+});
+
 test('a fixed choice wins over the cheapest button', () => {
 	const buttons = buildButtons(SYSTEMS.wheatstone);
 	const tune = parseABC('K:C\nG');

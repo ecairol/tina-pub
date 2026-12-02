@@ -246,8 +246,8 @@ export function playOnHover(container, selector, onEnter, onLeave) {
 	});
 }
 
-export function initPlayControls(tempoKey) {
-	$('#tempo').value = String(store.get(tempoKey, 80));
+export function initPlayControls(tempoKey, defaultTempo = 80) {
+	$('#tempo').value = String(store.get(tempoKey, defaultTempo));
 	$('#tempo').addEventListener('change', () => store.set(tempoKey, Number($('#tempo').value)));
 	document.querySelectorAll('.play-toggle').forEach((button) => {
 		button.dataset.label = button.querySelector('.play-label').textContent;

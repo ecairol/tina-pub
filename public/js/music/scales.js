@@ -68,7 +68,8 @@ function sequence(pattern, top) {
 }
 
 // Starts on the lowest tonic from G3 up; octaveShift moves the start when that range does not fit.
-export function scaleAbc(id, octaves, patternId = 'normal', octaveShift = 0) {
+// A looped scale drops its last tonic, because the next pass starts on it.
+export function scaleAbc(id, octaves, patternId = 'normal', octaveShift = 0, loop = false) {
 	const scale = SCALES.find((s) => s.id === id) || SCALES.find((s) => s.id === DEFAULT_SCALE);
 	const pattern = PATTERNS.find((p) => p.id === patternId) || PATTERNS[0];
 	let step = LETTERS.indexOf(scale.key[0]);
@@ -87,7 +88,11 @@ export function scaleAbc(id, octaves, patternId = 'normal', octaveShift = 0) {
 	const seq = sequence(pattern.id, degrees.length - 1);
 	const up = seq.up.map((i) => degrees[i]);
 	const down = seq.down.map((i) => degrees[i]);
-	down[down.length - 1] += '2';
+	if (loop) {
+		down.pop();
+	} else {
+		down[down.length - 1] += '2';
+	}
 
 	const title = pattern.id === 'normal' ? `${scale.label} scale` : `${scale.label} scale, ${pattern.label.replace(/ \(.*/, '').toLowerCase()}`;
 	return [`T: ${title}`, `K: ${scale.key}`, 'L: 1/8', bars(up, seq.bar), bars(down, seq.bar)].join('\n');
