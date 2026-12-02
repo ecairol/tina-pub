@@ -95,12 +95,13 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 - A toggle picks the source: Tune URL (default) or ABC notation. The choice is saved.
 - The example links (Off to California, The Kesh, King of the Fairies) fill the URL field with their Session links and load them.
 - If the URL field is emptied, the ABC box empties too and the page returns to its first state.
-- With no tune, the whole tab sheet is hidden.
+- With no tune, the whole tab sheet is hidden. The page shows the sheet before it draws the tab, because a hidden `#output` has no width and every bar would get its own row.
 - A star next to the tune name saves the tune to My library (see Library). A tune from a site is saved per setting, as its link. A pasted tune is saved as its ABC. A tune opened from My library gets its saved tempo after it loads, so the `Q:` tempo does not replace it.
 - Tune URL also accepts Jam-da links (`jamda.app/songs/<slug>/`, optionally with a language prefix such as `/en/`). `public/js/sources/jamda.js` fetches `https://api.jamda.app/v1/public/tunes/<slug>` (CORS open, no key). Jam-da settings hold full ABC, so the app uses it as is. A 403 means the tune is not open for export; the status line then links to the tune page. Jam-da asked for a link back to the tune page, plus the source and licence credit of each setting: the status line shows both. `TUNE_SITES` in `sources/index.js` maps each site to its fetch, ABC, link and key label.
 - Tune URL: paste a link to a tune on The Session (`thesession.org/tunes/475`, optionally `#setting13361`). `public/js/sources/thesession.js` fetches the public JSON API (no key; the API allows any origin), builds the ABC header from the tune type and key, and fills the ABC box. Setting 1 is the default. A Setting select picks another setting. The status line links back to The Session.
 - ABC notation: paste ABC. The placeholder is Loch Lomond.
 - Fingering toggle under the title, saved per tune title.
+- Transpose: − and + move the tune down or up by one semitone, up to 12 either way. `music/transpose.js` moves each parsed note and spells it in the new key (the spelling with the fewest sharps or flats; a sharp key wins a tie). The meta line shows the new key and the old one, for example "Key: A♭ major (from G major)". The value is saved per tune title (key `transpose`) and kept in the library entry. A transposed tune has its own moved notes: its choice key ends with the semitones.
 - Play follows the meter: beats, accents, pickup bars, repeats, 1st and 2nd endings, and the `Q:` tempo.
 
 ### Library (`library.html`)
@@ -114,7 +115,7 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 | --- | --- | --- |
 | `scale` | `scale:<scale>:<pattern>:<octaves>` | Fingering style, tempo, Loop, moved notes |
 | `progression` | `progression:<time>` | Its items (each chord with its notes and voicing), Play as, meter, tempo, Loop. The title is the chord names, for example "G5 Em C5". |
-| `tune` | `session:<setting>`, `jamda:<slug>:<setting>` or `abc:<hash>` | The link or the ABC, fingering style, tempo, moved notes |
+| `tune` | `session:<setting>`, `jamda:<slug>:<setting>` or `abc:<hash>` | The link or the ABC, fingering style, transposition, tempo, moved notes |
 
 - Moved notes are the saved button choices of that item (`choicesOnScreen` in `ui/choices.js`), for every system.
 - While a starred item is on screen, each render and each tempo or meter change copies the latest setup into its entry (`updateStar`). So My library always opens an item the way the learner left it.
@@ -139,11 +140,11 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 - About: a `<dialog>` modal (`aboutHtml` in `ui/shell.js`) with the owner's photo (`img/about.jpg`), a short bio, a "Buy me a pint" link to Ko-fi (`PINT_URL`, https://ko-fi.com/tinapub) and the credits. Escape or a click on the backdrop closes it.
 - Settings: a panel that slides in from the right, over a dark scrim. It holds, in order: System (Wheatstone or Jeffries), Notation (Symbols, Arrows, Words or Only note), Sound (sound on hover and instrument), Hand colors, Theme (Light, Dark or Pub), and Reset all settings. Escape, × or a click on the scrim closes it.
 - Visual world ("The Tunebook"): each page is a page of a tunebook. White page, ink type, one hairline weight for every rule, square corners, rubric red for the live note and Stop. Fonts (Google Fonts): Atkinson Hyperlegible Next for all working type, Libertinus Serif small caps for lane names and section labels, Libertinus Sans for the logo. The design contract is in `.impeccable/surfaces/index-html.md`.
-- Page layout: an `<h1>` with a short intro, then each `.sheet`: the title (with its select) and a `.tune-line` of inline settings and Play on one line, then a `.sheet-sub` row with the fingering toggle, the meta and the legend.
+- Page layout: an `<h1>` with a short intro, then each `.sheet`: the title (with its select) and a `.tune-line` of inline settings and Play on one line, then a `.sheet-sub` row with the fingering toggle, the meta and the legend. On Scales and Tunes, screens wider than 700px keep the `.practice-controls` block at the right edge (`margin-left: auto`, also when it drops under the title), and the block sits centered on the title. On Scales the block is a grid (three fields, then the Play row, which starts under the left edge of the Pattern select), so it is only as wide as its widest row. The Skip countdown and Loop labels have a 44px hit area from a `::after` box, so they stay close to Play.
 - Playback: the line being played keeps full ink and the other lines fade. The playing card is reversed (ink fill) with a red ring.
 - Themes: each theme sets the color tokens on `:root[data-theme]`. In Pub, the cloth turns violin red, the gilt turns whisky and the page turns table wood. Dark and Pub also use lighter hand colors. A small inline script in each page `<head>` applies the saved theme before the page paints.
 - Keyboard diagram: shows each button with its push and pull notes. It is not clickable. Each finger covers one column (`DEFAULT_FINGERS` in `music/layouts.js`), and the user cannot change the fingers. The System menu here and in Settings stay in sync. The Pin toggle keeps the diagram at the bottom of the screen.
-- Legend: one quiet line in `.sheet-sub`: L Left hand, R Right hand, the fingers, push and pull. Its `<legend>` is visually hidden. It hides with "Only note".
+- Legend: one quiet line under `.sheet-sub`, above the hints: L Left hand, R Right hand, the fingers, push and pull. Its `<legend>` is visually hidden. It hides with "Only note".
 - The Escape key stops all playback and the count-in on every page. During playback, a red Stop button (`#stop-all`) also shows below the header, for touch screens. It shows only while the pressed Play button is not fully on screen (`updateStopAll` in `ui/player.js`), so the page never shows two Stop buttons.
 - Hover over a card or a button to hear its note. Hover is silent during playback. During playback, the card and the keyboard button light up.
 
@@ -180,7 +181,7 @@ How the dev server copies production (`scripts/dev.js`):
 | `public/css/style.css` | All styles. Tokens are on `:root`. |
 | `public/js/pages/` | One entry per page (`scales.js` for `index.html`, `chords.js`, `tunes.js`, `library.js`, `contact.js`). Each calls `start()` from `ui/app.js` with its hooks: `init`, `render`, and for pages with a tab `tab: true`, `steps` and `countIn`. |
 | `public/js/core/` | `dom.js` (`$`, `esc`, link and text helpers), `store.js` (`localStorage`), `state.js` (shared state), `page.js` (the hooks of the current page). |
-| `public/js/music/` | Pure music logic with no DOM, so Node can test it: `abc.js` (ABC parser), `meter.js`, `scales.js`, `chords.js` (chords of a key and the voicing search), `layouts.js` (Wheatstone and Jeffries buttons, default fingers), `fingering.js` (the button choice), `measures.js` (measures, bar numbers, row packing, play order). |
+| `public/js/music/` | Pure music logic with no DOM, so Node can test it: `abc.js` (ABC parser), `meter.js`, `scales.js`, `transpose.js`, `chords.js` (chords of a key and the voicing search), `layouts.js` (Wheatstone and Jeffries buttons, default fingers), `fingering.js` (the button choice), `measures.js` (measures, bar numbers, row packing, play order). |
 | `public/js/sources/` | Tune sites. `thesession.js` and `jamda.js` load a tune and give its ABC. `index.js` holds `TUNE_SITES` (label, fetch, ABC, link back and key label per site) and `parseTuneLink`. To add a site, add one module and one `TUNE_SITES` entry. |
 | `public/js/ui/` | Shared UI. `app.js` (`start()`: header, Settings, About, Stop, keyboard, first render), `render.js` (draws the current page), `shell.js` (header, Settings panel, About modal, keyboard box and the "Keep me up to date" block), `notation.js` (cards, measures, keyboard diagram), `tab.js` (the tab of a tune or scale, and the click that moves a note), `choices.js` (saved button choices), `player.js` (playback, count-in, Stop, sound on hover), `audio.js` (Web Audio), `forms.js` (the sign-up and contact forms), `library.js` (My library storage and the star), `keys.js` (the grouped key select). |
 | `functions/api/` | Spacefast Functions: `subscribe.js` and `contact.js`. |
@@ -224,7 +225,7 @@ Other rules:
 | `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `practiceLoop`, `skipCountdown` | Scales page |
 | `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicings`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
 | `library`, `subscribed` | My library entries, and whether this device signed up for news |
-| `abc`, `tuneTempo`, `tuneSource`, `sessionTune` | Tunes page (`sessionTune` holds the loaded tune and its settings) |
+| `abc`, `tuneTempo`, `tuneSource`, `sessionTune`, `transpose` | Tunes page (`sessionTune` holds the loaded tune and its settings) |
 | `choices` | Button choices per page, system and tune (Scales and Tunes) |
 
 ## Conventions
@@ -234,7 +235,7 @@ Other rules:
 - Colors are tokens on `:root`, with overrides per theme. Never hard-code a color in a rule; add a token and set it for each theme. Only the L and R letters use the hand colors.
 - Write UI text in short, plain sentences.
 - Every select and number input uses the shared underline style in `style.css` (ink underline, square chevron, green focus). A select in a heading uses `.title-select`.
-- Play buttons sit at the end of their `.tune-line` or `.list-tools` row.
+- Play buttons sit at the end of their `.tune-line` or `.list-tools` row, except on Tunes. There the line reads Play, BPM, Transpose, and Skip countdown sits right under Play (`.play-stack`).
 - No rounded corners and no emoji or Unicode icons in controls; icons are inline SVG.
 - Keep code comments to one short line, and only for a reason that the code does not show.
 - To delete files, use `trash`. Never use `rm`.

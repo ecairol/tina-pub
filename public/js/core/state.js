@@ -3,6 +3,8 @@ import { store } from './store.js';
 export const state = {
 	system: store.get('system', 'wheatstone'),
 	styles: store.get('styles', {}),
+	transposes: store.get('transpose', {}),
+	transpose: 0,
 	sound: store.get('sound', true),
 	instrument: store.get('instrument', 'harmonica'),
 	palette: store.get('palette', 'blue-green'),
@@ -25,3 +27,6 @@ export const state = {
 export const noteOnly = () => state.dirStyle === 'none';
 
 export const currentStyle = () => state.styles[state.title] || 'along';
+
+// Semitones up (positive) or down that the learner moved the tune with this title.
+export const currentTranspose = () => state.transposes[state.title] || 0;

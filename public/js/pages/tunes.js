@@ -1,6 +1,6 @@
 import { meterOrDefault, countInBeats } from '../music/meter.js';
 import { TUNE_SITES, siteOf, parseTuneLink, jamdaPage } from '../sources/index.js';
-import { state, currentStyle } from '../core/state.js';
+import { state, currentStyle, currentTranspose } from '../core/state.js';
 import { store } from '../core/store.js';
 import { $, outLink } from '../core/dom.js';
 import { start } from '../ui/app.js';
@@ -14,6 +14,29 @@ const URL_HELP =
 	'Paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.';
 
 const currentMeter = () => meterOrDefault(state.tune?.meter);
+
+const MAX_TRANSPOSE = 12;
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const transposeLabel = (n) => n && `${signed(n)} semitone${Math.abs(n) === 1 ? '' : 's'}`;
+
+// Moves the tune on screen up or down by semitones. Each tune title keeps its own value.
+function setTranspose(n) {
+	if (n) {
+		state.transposes[state.title] = n;
+	} else {
+		delete state.transposes[state.title];
+	}
+	store.set('transpose', state.transposes);
+	stopPlayback();
+	render();
+}
+
+function showTranspose() {
+	const n = currentTranspose();
+	$('#transpose-value').textContent = signed(n);
+	$('#transpose-down').disabled = n <= -MAX_TRANSPOSE;
+	$('#transpose-up').disabled = n >= MAX_TRANSPOSE;
+}
 
 // Takes the Q: tempo when a new tune loads.
 function updateTempoUnit(tune, isNew) {
@@ -112,7 +135,7 @@ async function loadTuneUrl() {
 const hashText = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7).toString(36);
 
 // The learner's setup of the tune on screen, kept with its library entry.
-const tuneSetup = () => ({ abcTitle: state.title, style: currentStyle(), tempo: Number($('#tempo').value), choices: choicesOnScreen() });
+const tuneSetup = () => ({ abcTitle: state.title, style: currentStyle(), transpose: state.transpose, tempo: Number($('#tempo').value), choices: choicesOnScreen() });
 
 // The tune on the page as a library entry: a setting from a tune site, or pasted ABC.
 function currentEntry() {
@@ -125,11 +148,12 @@ function currentEntry() {
 	const site = loaded && siteOf(loaded);
 	if (index >= 0 && site.abc(loaded, loaded.settings[index]) === abc) {
 		const setting = loaded.settings[index];
-		const meta = [loaded.type && loaded.type[0].toUpperCase() + loaded.type.slice(1), `Setting ${index + 1}`, site.key(setting.key), site.label];
+		const meta = [loaded.type && loaded.type[0].toUpperCase() + loaded.type.slice(1), `Setting ${index + 1}`, site.key(setting.key), transposeLabel(state.transpose), site.label];
 		const id = loaded.site === 'jamda' ? `jamda:${loaded.id}:${setting.id}` : `session:${setting.id}`;
 		return { kind: 'tune', id, title: loaded.name, meta: meta.filter(Boolean).join(' · '), url: site.url(loaded, setting), ...tuneSetup() };
 	}
-	const meta = [state.tune.key && `Key: ${state.tune.key}`, state.tune.meter, 'ABC'];
+	const key = state.tune.fromKey || state.tune.key;
+	const meta = [key && `Key: ${key}`, transposeLabel(state.transpose), state.tune.meter, 'ABC'];
 	return { kind: 'tune', id: `abc:${hashText(abc)}`, title: state.title, meta: meta.filter(Boolean).join(' · '), abc, ...tuneSetup() };
 }
 
@@ -143,6 +167,10 @@ function openSavedTune() {
 		return;
 	}
 	restoreStyle(entry.abcTitle, entry.style);
+	if (entry.abcTitle) {
+		state.transposes[entry.abcTitle] = entry.transpose || 0;
+		store.set('transpose', state.transposes);
+	}
 	restoreChoices(entry.choices);
 	savedTempo = entry.tempo ? { id: entry.id, tempo: entry.tempo } : null;
 	if (entry.url) {
@@ -198,6 +226,8 @@ start({
 	tab: true,
 	init() {
 		initPlayControls('tuneTempo');
+		$('#transpose-down').addEventListener('click', () => setTranspose(currentTranspose() - 1));
+		$('#transpose-up').addEventListener('click', () => setTranspose(currentTranspose() + 1));
 		$('#tempo').addEventListener('change', updateStar);
 		let timer;
 		$('#abc').addEventListener('input', () => {
@@ -217,6 +247,8 @@ start({
 		initTab();
 	},
 	render() {
+		// The sheet must show before the tab draws: a hidden #output has no width, so every bar gets its own row.
+		$('.sheet').hidden = !$('#abc').value.trim();
 		const { tune, isNew } = renderTab($('#abc').value);
 		updateTempoUnit(tune, isNew);
 		if (savedTempo && currentEntry()?.id === savedTempo.id) {
@@ -225,6 +257,7 @@ start({
 			savedTempo = null;
 		}
 		$('.sheet').hidden = !tune.notes.length;
+		showTranspose();
 		updateStar();
 	},
 	steps: () => tuneSteps(state.tune),

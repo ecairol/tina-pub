@@ -840,8 +840,108 @@ input[type="url"]:focus-visible,
 	flex-wrap: wrap;
 }
 
-.practice-controls .play-group {
+[data-page="scales"] .practice-controls .play-group {
 	flex-basis: 100%;
+}
+
+.play-stack {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4rem;
+}
+
+/* The fields line up with the Play button, not with the Skip countdown under it. */
+.tune-line:has(.play-stack) {
+	align-items: flex-start;
+}
+
+.tune-line:has(.play-stack) > .field {
+	min-height: 2.75rem;
+	align-items: center;
+}
+
+/* The checkbox labels keep their small type but get a 44px hit area, without moving them away from Play. */
+.play-group .check {
+	position: relative;
+}
+
+.play-group .check::after {
+	content: "";
+	position: absolute;
+	inset: -0.75rem -0.4rem;
+}
+
+.play-stack .check::after {
+	inset: -0.3rem -0.4rem -1.3rem;
+}
+
+/* Wide screens: the controls block keeps to the right edge and sits centered on the title. */
+@media (min-width: 701px) {
+	.sheet-head:has(> .practice-controls) {
+		align-items: center;
+	}
+
+	.practice-controls {
+		margin-left: auto;
+		justify-content: flex-end;
+	}
+
+	/* A grid sizes the block to its widest row, so it fits next to the title on laptop screens. */
+	[data-page="scales"] .practice-controls {
+		display: grid;
+		grid-template-columns: repeat(3, auto);
+		justify-content: end;
+		align-items: center;
+	}
+
+	/* Play starts under the left edge of the Pattern select. */
+	[data-page="scales"] .practice-controls .play-group {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+	}
+}
+
+.transpose-field {
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.transpose-field #transpose-label {
+	margin-right: 0.15rem;
+}
+
+.step-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	border: 1px solid var(--ink);
+	border-radius: 0;
+	background: transparent;
+	color: var(--ink);
+	cursor: pointer;
+	transition: background-color 0.15s, color 0.15s;
+}
+
+.step-btn:hover:not(:disabled) {
+	background: var(--ink);
+	color: var(--bg);
+}
+
+.step-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+#transpose-value {
+	min-width: 2.25rem;
+	text-align: center;
+	font-size: 1rem;
+	font-weight: 800;
+	color: var(--ink);
+	font-variant-numeric: tabular-nums;
 }
 
 .play-toggle {
@@ -1929,6 +2029,14 @@ input[type="url"]::placeholder {
 
 .sheet > .tempo-help {
 	margin-bottom: -0.9rem;
+}
+
+.sheet > .legend {
+	margin: 0.9rem 0 0;
+}
+
+.sheet > .legend + .hint {
+	margin-top: 0.4rem;
 }
 
 body.no-concertina .sheet > .tempo-help {

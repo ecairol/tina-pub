@@ -4,7 +4,10 @@ import { page } from '../core/page.js';
 
 // The learner's button choices, saved per page, system and tune as "button:dir:midi" for each note index.
 // On load a saved choice applies only when that note still has the same pitch and the button still plays it.
-export const choiceKey = () => `${page.id}|${state.system}|${state.title}|${state.notes.length}`;
+// A transposed tune has its own choices, so its key ends with the semitones.
+const tuneTail = () => `|${state.title}|${state.notes.length}${state.transpose ? `|${state.transpose}` : ''}`;
+
+export const choiceKey = () => `${page.id}|${state.system}${tuneTail()}`;
 
 export function clearChoices() {
 	state.overrides.clear();
@@ -57,7 +60,7 @@ export const fixedChoice = (i) => (state.overrides.has(i) ? state.overrides.get(
 
 // The saved choices of the tune or scale on screen, for every system, to keep in a library entry.
 export function choicesOnScreen() {
-	const tail = `|${state.title}|${state.notes.length}`;
+	const tail = tuneTail();
 	const all = store.get('choices', {});
 	return Object.fromEntries(Object.entries(all).filter(([key]) => key.startsWith(`${page.id}|`) && key.endsWith(tail)));
 }

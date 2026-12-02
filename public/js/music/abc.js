@@ -1,20 +1,28 @@
 import { meterInfo } from './meter.js';
 
-const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+export const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const LETTER_FIFTHS = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 };
 const MODE_OFFSET = { maj: 0, ion: 0, mix: -1, dor: -2, m: -3, min: -3, aeo: -3, phr: -4, loc: -5, lyd: 1 };
 const ACCIDENTALS = { '^^': 2, '^': 1, '=': 0, _: -1, __: -2 };
 const TUPLET_TIME = { 2: 3, 3: 2, 4: 3, 5: 2, 6: 2, 7: 2, 8: 3, 9: 2 };
 const DECORATIONS = '~.HLMOPSTRJuv';
 
-export function keySignature(k) {
+// Sharps (positive) or flats (negative) in the signature of a K: value, or null when it names no key.
+export function keyFifths(k) {
 	const m = (k || '').trim().match(/^([A-G])([#b]?)\s*([A-Za-z]*)/);
 	if (!m) {
-		return {};
+		return null;
 	}
 	const modeStr = m[3].toLowerCase();
 	const mode = modeStr === 'm' ? 'm' : modeStr.slice(0, 3) || 'maj';
-	const fifths = LETTER_FIFTHS[m[1]] + (m[2] === '#' ? 7 : m[2] === 'b' ? -7 : 0) + (MODE_OFFSET[mode] ?? 0);
+	return LETTER_FIFTHS[m[1]] + (m[2] === '#' ? 7 : m[2] === 'b' ? -7 : 0) + (MODE_OFFSET[mode] ?? 0);
+}
+
+export function keySignature(k) {
+	const fifths = keyFifths(k);
+	if (fifths === null) {
+		return {};
+	}
 	const sig = {};
 	for (let i = 0; i < Math.min(Math.abs(fifths), 7); i++) {
 		if (fifths > 0) {
@@ -49,7 +57,7 @@ function parseTempo(value) {
 	return plain ? { unit: null, bpm: Number(plain[1]) } : null;
 }
 
-function noteName(letter, alter, octave) {
+export function noteName(letter, alter, octave) {
 	const acc = { 2: '𝄪', 1: '♯', 0: '', '-1': '♭', '-2': '𝄫' }[alter] ?? '';
 	return { letter, acc, octave };
 }

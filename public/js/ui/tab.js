@@ -1,12 +1,15 @@
 import * as audio from './audio.js';
 import { parseABC } from '../music/abc.js';
+import { transposeTune } from '../music/transpose.js';
 import { STYLES, buildIndex, solve } from '../music/fingering.js';
-import { state, noteOnly, currentStyle } from '../core/state.js';
+import { state, noteOnly, currentStyle, currentTranspose } from '../core/state.js';
 import { $ } from '../core/dom.js';
 import { renderTune } from './notation.js';
 import { choiceKey, loadChoices, saveChoices, fixedChoice } from './choices.js';
 import { highlight } from './player.js';
 import { render } from './render.js';
+
+const keyLabel = (key) => key.replace(/^([A-G])#/, '$1♯').replace(/^([A-G])b/, '$1♭');
 
 // The tab of one tune or scale: parse the ABC, pick a button for each note, and draw the cards.
 // Returns the tune and whether its title changed.
@@ -15,6 +18,8 @@ export function renderTab(abc, titlePrefix = '') {
 	const isNew = Boolean(state.tune) && (tune.title || 'Untitled') !== state.title;
 	state.tune = tune;
 	state.title = tune.title || 'Untitled';
+	state.transpose = currentTranspose();
+	transposeTune(tune, state.transpose);
 	const style = STYLES[currentStyle()];
 	state.index = buildIndex(state.buttons, style);
 	state.notes = tune.notes;
@@ -25,7 +30,7 @@ export function renderTab(abc, titlePrefix = '') {
 
 	const missing = state.result.filter((r) => r === null).length;
 	$('#tune-title').textContent = state.title.slice(titlePrefix.length);
-	$('#tune-meta').textContent = [tune.key && `Key: ${tune.key}`, tune.meter && `Meter: ${tune.meter}`, `${tune.notes.length} notes`, missing && `${missing} not playable`]
+	$('#tune-meta').textContent = [tune.key && `Key: ${keyLabel(tune.key)}${tune.fromKey ? ` (from ${keyLabel(tune.fromKey)})` : ''}`, tune.meter && `Meter: ${tune.meter}`, `${tune.notes.length} notes`, missing && `${missing} not playable`]
 		.filter(Boolean)
 		.join(' · ');
 	const fingering = $(`input[name="fingering"][value="${currentStyle()}"]`);
