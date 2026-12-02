@@ -125,12 +125,19 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 - The sign-up form shows at the bottom of every page except Contact. The block ends with a link to Contact.
 - `ui/shell.js` renders it (`subscribeFormHtml`). The form's `data-source` (`scales`, `chords`, `tunes`, `library`) is saved with the sign-up.
-- The form posts JSON to `/api/subscribe` (`functions/api/subscribe.js`, a Spacefast Functions route). The function saves the sign-up in the Space database table `subscribers`. A hidden `website` field traps bots. After a sign-up, every form shows a thank-you line instead (key `subscribed`). `npm run dev` runs the function on the local database.
+- The form posts JSON to `/api/subscribe` (`functions/api/subscribe.js`, a Spacefast Functions route). The function saves the sign-up in the Space database table `subscribers`. The first sign-up of an email stays: a later one with the same email changes nothing. A hidden `website` field traps bots. After a sign-up, every form shows a thank-you line instead (key `subscribed`). `npm run dev` runs the function on the local database.
 
 ### Contact (`contact.html`)
 
 - A form with Name, Email and Message, for feature requests and questions. The About modal and the "Keep me up to date" block link here.
 - The form posts JSON to `/api/contact` (`functions/api/contact.js`). The function saves the message in the Space database table `messages`. A hidden `website` field traps bots.
+- Form protection, for both endpoints (`readForm` in `functions/_form.js`, `saveForm` in `functions/_db.js`):
+  - A post must have `Content-Type: application/json` and an `Origin` of `https://tina.pub` or of the request itself. Any other post gets 403. The routes answer no preflight, so a page on another site cannot post.
+  - A body larger than 16 KB gets 413. A body that is not a JSON object gets 400.
+  - Limits: 5 saved posts per form, per visitor address, per hour. In total 200 messages and 500 sign-ups per day. A post over a limit gets 429 and saves nothing.
+  - Each saved post adds a row to `form_hits`: the form, a hash of the visitor address (`ip_hash`), `ref` (the subscriber email or the message id) and the time. The limits count these rows. The function deletes rows older than 30 days. To remove the posts of one address, delete the rows that its `ref` values name.
+  - The visitor address comes from `X-Forwarded-For`, then `X-Real-IP`, then `CF-Connecting-IP`. Which header Spacefast sets is not verified. With no address, only the daily limit applies.
+  - A database error gives a 500 with `{ "error": "server" }` and a line in the runtime log.
 - Both forms share the `.form-stack`, `.form-field` and `.form-status` styles and the `sendForm` logic in `ui/forms.js`. Only sign-up forms have the `.subscribe-form` class, so the sign-up code never touches the contact form. After a send it shows "Thank you for your message. I will get back to you shortly."
 - The owner wants each message by email. Spacefast email sending needs beta access for this Space (`getSpaceEmail` reports `beta_access_required`), so today the messages stay in the database only. Read them in the Spacefast dashboard: Database → Open db console. Keep the owner's address out of the client code.
 
@@ -168,7 +175,7 @@ How the dev server copies production (`scripts/dev.js`):
 
 - Clean URLs (`/chords` serves `chords.html`) and the redirects in `sf.jsonc`.
 - The Spacefast file router: `functions/api/contact.js` answers `/api/contact`. Each handler exports one function per HTTP method (`export async function POST(request, { env, params })`). Files and folders that start with `_` are helpers and get no route.
-- `env.DB`: production gives a D1-style API (`env.DB.prepare(sql).bind(...).run()`, `.all()`, `.first()`) on MySQL. Locally `scripts/lib/d1-sqlite.js` gives the same API on SQLite (`node:sqlite`), in `.data/dev.sqlite`. Write SQL that both engines accept. Table definitions live in `functions/_db.js` in MySQL syntax; the dev server translates `INT AUTO_INCREMENT PRIMARY KEY` for SQLite. Do not use `ON DUPLICATE KEY`, `INSERT IGNORE` or `ON CONFLICT`: read first, then insert or update.
+- `env.DB`: production gives a D1-style API (`env.DB.prepare(sql).bind(...).run()`, `.all()`, `.first()`) on MySQL. Locally `scripts/lib/d1-sqlite.js` gives the same API on SQLite (`node:sqlite`), in `.data/dev.sqlite`. Write SQL that both engines accept. Table definitions live in `functions/_db.js` in MySQL syntax; the dev server translates `INT AUTO_INCREMENT PRIMARY KEY` for SQLite. The functions create the tables only after a statement fails, so a normal request runs no `CREATE TABLE`. Do not use `ON DUPLICATE KEY`, `INSERT IGNORE` or `ON CONFLICT`: read first, then insert or update.
 - `env` also holds the variables from a local `.env` file. In production, set them as Space variables.
 - `sf dev` (the Spacefast CLI) cannot run Functions, so the project uses its own dev server.
 
@@ -185,9 +192,9 @@ How the dev server copies production (`scripts/dev.js`):
 | `public/js/sources/` | Tune sites. `thesession.js` and `jamda.js` load a tune and give its ABC. `index.js` holds `TUNE_SITES` (label, fetch, ABC, link back and key label per site) and `parseTuneLink`. To add a site, add one module and one `TUNE_SITES` entry. |
 | `public/js/ui/` | Shared UI. `app.js` (`start()`: header, Settings, About, Stop, keyboard, first render), `render.js` (draws the current page), `shell.js` (header, Settings panel, About modal, keyboard box and the "Keep me up to date" block), `notation.js` (cards, measures, keyboard diagram), `tab.js` (the tab of a tune or scale, and the click that moves a note), `choices.js` (saved button choices), `player.js` (playback, count-in, Stop, sound on hover), `audio.js` (Web Audio), `forms.js` (the sign-up and contact forms), `library.js` (My library storage and the star), `keys.js` (the grouped key select). |
 | `functions/api/` | Spacefast Functions: `subscribe.js` and `contact.js`. |
-| `functions/_form.js`, `functions/_db.js` | Helpers for the functions: JSON form reading, the bot trap, email check, and the table definitions. |
+| `functions/_form.js`, `functions/_db.js` | Helpers for the functions: JSON form reading, the origin and size checks, the bot trap, email check, the table definitions and the post limits. |
 | `scripts/` | `dev.js` (local server), `build.js`, `deploy.js`, `db.js`, and `lib/` (the SQLite D1 stand-in, the `sf.jsonc` reader and the file router). |
-| `tests/` | Node tests for the music logic, the tune links and the functions. |
+| `tests/` | Node tests for the music logic, the tune links, the functions and the page policy. |
 | `sf.jsonc` | Spacefast config: clean URLs, 301 redirects from the old `.html` URLs, and the page metadata. Spacefast never serves this file. |
 | `public/img/about.jpg`, `public/img/og.png` | The photo in the About modal, and the 1200×630 image for link previews. |
 | `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | The icon: a violin-red hexagon with a cream T. |
@@ -197,6 +204,8 @@ Other rules:
 
 - URLs have no `.html`: `/`, `/chords`, `/tunes`. Links and asset paths start with `/`.
 - SEO: each page has a title with search words, a meta description, a canonical URL, Open Graph tags, and an `<h1>` with a short intro (`.page-intro`). `index.html` has JSON-LD (WebSite and WebApplication).
+- Content Security Policy: each page has the same `<meta http-equiv="Content-Security-Policy">`, before its first script. Scripts load from the site only. The inline theme script runs through its `sha256` hash in the policy: after an edit of that script, put the new hash in every page. `connect-src` lists the tune sites and the sample host: add each new host there. `tests/pages.test.js` checks the policy and the hash.
+- Links from tune sites: `outLink` in `core/dom.js` makes a link only for an `http:` or `https:` address. Any other address shows as plain text. Escape with `esc` every stored or remote value that goes into `innerHTML`.
 - Hosting: Spacefast, with the custom domain tina.pub (DNS at Cloudflare). Never publish the project root: publish `dist/` only.
 - Analytics: Spacefast counts views per path at the edge. The pages load no analytics script and set no cookie. Do not add third-party scripts without the owner's approval.
 

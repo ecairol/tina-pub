@@ -6,7 +6,7 @@ import { fingerOf, isReach } from '../music/fingering.js';
 import { packRows } from '../music/measures.js';
 import { state } from '../core/state.js';
 import { store } from '../core/store.js';
-import { $ } from '../core/dom.js';
+import { $, esc } from '../core/dom.js';
 import { start } from '../ui/app.js';
 import { render } from '../ui/render.js';
 import { ICONS, CARD, MEASURE_EXTRA, cardBody, fingerTitle, gutterHtml, gutterWidth, joinClass, laneLines, laneOf } from '../ui/notation.js';
@@ -40,14 +40,15 @@ function buttonPitch(name) {
 function chordHtml(chord, ref, kind) {
 	const explore = kind === 'key';
 	const total = chord.voicings.length;
-	const next = explore && total > 1 ? `<button type="button" class="chord-next" data-chord="${ref}" title="Another way to play ${chord.name}">${ICONS.cycle} ${(chord.pick % total) + 1}/${total}</button>` : '';
-	const roman = explore ? `<span class="chord-roman">${chord.roman}</span>` : '';
+	const name = esc(chord.name);
+	const next = explore && total > 1 ? `<button type="button" class="chord-next" data-chord="${ref}" title="Another way to play ${name}">${ICONS.cycle} ${(chord.pick % total) + 1}/${total}</button>` : '';
+	const roman = explore ? `<span class="chord-roman">${esc(chord.roman)}</span>` : '';
 	const edit = explore
-		? `<button type="button" class="chord-add" data-chord="${ref}" aria-label="Add ${chord.name} to the progression" title="Add to the progression">${ICONS.plus}</button>`
-		: `<button type="button" class="chord-remove" data-chord="${ref}" aria-label="Remove ${chord.name} from the progression" title="Remove">${ICONS.cross}</button>`;
+		? `<button type="button" class="chord-add" data-chord="${ref}" aria-label="Add ${name} to the progression" title="Add to the progression">${ICONS.plus}</button>`
+		: `<button type="button" class="chord-remove" data-chord="${ref}" aria-label="Remove ${name} from the progression" title="Remove">${ICONS.cross}</button>`;
 	const title = chord.octaves ? ` title="The root note in octaves. The concertina has no better way to play this chord."` : chord.open ? ` title="Root and fifth, no third"` : '';
-	const head = `<div class="chord-head"><span class="chord-name"${title}>${chord.name}</span>${roman}${next}
-		<span class="chord-actions">${edit}<button type="button" class="chord-play" data-chord="${ref}" aria-label="Play ${chord.name}">${ICONS.play}</button></span></div>`;
+	const head = `<div class="chord-head"><span class="chord-name"${title}>${name}</span>${roman}${next}
+		<span class="chord-actions">${edit}<button type="button" class="chord-play" data-chord="${ref}" aria-label="Play ${name}">${ICONS.play}</button></span></div>`;
 	const lanes = laneLines();
 	if (!chord.voicing) {
 		return `<div class="measure chord" data-chord="${ref}" style="grid-template-columns:${CHORD_MIN}px">${head}${lanes}
