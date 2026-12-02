@@ -51,6 +51,7 @@ Settings change the card:
 | --- | --- |
 | Arrows (default) | Note name, finger and hand, arrows |
 | Words | Note name, finger and hand, `PUSH` or `PULL` |
+| Symbols | Note name, finger and hand, an X for push (close) or a circle for pull (open). The marks are inline SVG (`SYMBOLS` in `ui/notation.js`). |
 | Only note ("Show only the notes") | The note name only, in a larger font. No hand, finger or direction. This applies on every page, for players of other instruments such as piano or mandolin. The mode also hides everything marked `.concertina-only`: the legend, the fingering toggle, the tab hint and the keyboard diagram. Cards lose the ↻ icon, the column click, the "picked" fill and the red "no button" state. The three lanes and their names go away: every card sits on one line. Chords keep their ↻ voicing button. |
 
 ## Pages
@@ -135,7 +136,7 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 - Header: the logo ("Tina" over "Pub" in Libertinus Sans, a link to Scales, in a `<p>` so that each page has one `<h1>`), navigation, a hint to enable sound, About and Settings. Browsers block sound on each new page until a click or key press. The hint shows only when a mouse hover tries to play a note while sound is still blocked, and it hides once sound works. Touch screens never show it. The header is the "cloth band": bottle green with gilt type and a double gilt rule. The header and `main` share a max width of 1440px.
 - About: a `<dialog>` modal (`aboutHtml` in `ui/shell.js`) with the owner's photo (`img/about.jpg`), a short bio, a "Buy me a pint" link to Ko-fi (`PINT_URL`, https://ko-fi.com/tinapub) and the credits. Escape or a click on the backdrop closes it.
-- Settings: a panel that slides in from the right, over a dark scrim. It holds, in order: System (Wheatstone or Jeffries), Notation (Arrows, Words or Only note), Sound (sound on hover and instrument), Hand colors, Theme (Light, Dark or Pub), and Reset all settings. Escape, × or a click on the scrim closes it.
+- Settings: a panel that slides in from the right, over a dark scrim. It holds, in order: System (Wheatstone or Jeffries), Notation (Symbols, Arrows, Words or Only note), Sound (sound on hover and instrument), Hand colors, Theme (Light, Dark or Pub), and Reset all settings. Escape, × or a click on the scrim closes it.
 - Visual world ("The Tunebook"): each page is a page of a tunebook. White page, ink type, one hairline weight for every rule, square corners, rubric red for the live note and Stop. Fonts (Google Fonts): Atkinson Hyperlegible Next for all working type, Libertinus Serif small caps for lane names and section labels, Libertinus Sans for the logo. The design contract is in `.impeccable/surfaces/index-html.md`.
 - Page layout: an `<h1>` with a short intro, then each `.sheet`: the title (with its select) and a `.tune-line` of inline settings and Play on one line, then a `.sheet-sub` row with the fingering toggle, the meta and the legend.
 - Playback: the line being played keeps full ink and the other lines fade. The playing card is reversed (ink fill) with a red ring.

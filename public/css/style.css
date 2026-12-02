@@ -1213,6 +1213,18 @@ body.no-concertina .measure {
 	margin: 4px auto 3px;
 }
 
+.dir-symbols svg {
+	display: block;
+	margin: 3px auto 2px;
+}
+
+.sym-sample svg {
+	display: inline-block;
+	width: 0.7em;
+	height: 0.7em;
+	vertical-align: -0.02em;
+}
+
 .dir-words {
 	font: 800 0.75rem/1.5 var(--sans);
 	letter-spacing: 0;

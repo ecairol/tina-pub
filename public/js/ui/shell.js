@@ -1,3 +1,5 @@
+import { SYMBOLS } from './notation.js';
+
 const PAGES = [
 	{ id: 'scales', href: '/', label: 'Scales' },
 	{ id: 'chords', href: '/chords', label: 'Chords' },
@@ -42,6 +44,7 @@ function headerHtml(page) {
 				</fieldset>
 				<fieldset>
 					<legend>Notation</legend>
+					<label class="check"><input type="radio" name="dir-style" value="symbols"> <span>Symbols (<span class="sym-sample">${SYMBOLS.push}</span> push, <span class="sym-sample">${SYMBOLS.pull}</span> pull)</span></label>
 					<label class="check"><input type="radio" name="dir-style" value="arrows"> Arrows (→← push, ←→ pull)</label>
 					<label class="check"><input type="radio" name="dir-style" value="words"> Words (PUSH, PULL)</label>
 					<label class="check"><input type="radio" name="dir-style" value="none"> Show only the notes</label>

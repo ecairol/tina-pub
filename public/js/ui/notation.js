@@ -29,6 +29,12 @@ export const ARROWS = {
 	pull: arrow('M11 5H2M5 2 2 5l3 3M17 5h9M23 2l3 3-3 3'),
 };
 
+// X for push (close) and a circle for pull (open).
+export const SYMBOLS = {
+	push: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="m2 2 8 8M10 2 2 10"/></svg>',
+	pull: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="5"/></svg>',
+};
+
 const REACH_MARK = '<span class="reach" title="Stretch to reach this button">′</span>';
 const LANE = { acc: 1, C: 2, G: 3 };
 const FINGER_NAMES = { 1: 'index', 2: 'middle', 3: 'ring', 4: 'pinky' };
@@ -69,7 +75,8 @@ export function cardBody(name, finger, reach, side, dir) {
 	}
 	const pitch = `<span class="pitch">${pitchHtml(name)}</span>`;
 	const handFinger = `<span class="tab"><span class="hand-${side}">${side}</span>${finger}${reach ? REACH_MARK : ''}</span>`;
-	const mark = state.dirStyle === 'arrows' ? ARROWS[dir] : DIR_LABELS[state.dirStyle][dir];
+	const marks = { arrows: ARROWS, symbols: SYMBOLS };
+	const mark = marks[state.dirStyle] ? marks[state.dirStyle][dir] : DIR_LABELS[state.dirStyle][dir];
 	return `${pitch}${handFinger}<span class="dir dir-${state.dirStyle}" aria-label="${dir}">${mark}</span>`;
 }
 
