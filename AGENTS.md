@@ -36,7 +36,7 @@ A card shows, from top to bottom:
 
 1. The note name in a small font, for example G₄. The note name always shows.
 2. The hand (L or R) and the finger (1 index, 2 middle, 3 ring, 4 pinky), for example `L3`. The hand letter has the hand color.
-3. The bellows direction: `→←` for push (close) and `←→` for pull (open).
+3. The bellows direction: an X for push (close) and a circle for pull (open). Settings can show arrows (`→←` push, `←→` pull) instead.
 
 Other marks:
 
@@ -49,9 +49,9 @@ Settings change the card:
 
 | Notation setting | Card shows |
 | --- | --- |
-| Arrows (default) | Note name, finger and hand, arrows |
+| Arrows | Note name, finger and hand, arrows |
 | Words | Note name, finger and hand, `PUSH` or `PULL` |
-| Symbols | Note name, finger and hand, an X for push (close) or a circle for pull (open). The marks are inline SVG (`SYMBOLS` in `ui/notation.js`). |
+| Symbols (default) | Note name, finger and hand, an X for push (close) or a circle for pull (open). The marks are inline SVG (`SYMBOLS` in `ui/notation.js`). |
 | Only note ("Show only the notes") | The note name only, in a larger font. No hand, finger or direction. This applies on every page, for players of other instruments such as piano or mandolin. The mode also hides everything marked `.concertina-only`: the legend, the fingering toggle, the tab hint and the keyboard diagram. Cards lose the ↻ icon, the column click, the "picked" fill and the red "no button" state. The three lanes and their names go away: every card sits on one line. Chords keep their ↻ voicing button. |
 
 ## Pages
@@ -151,9 +151,14 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 - Playback: the line being played keeps full ink and the other lines fade. The playing card is reversed (ink fill) with a red ring.
 - Themes: each theme sets the color tokens on `:root[data-theme]`. In Pub, the cloth turns violin red, the gilt turns whisky and the page turns table wood. Dark and Pub also use lighter hand colors. A small inline script in each page `<head>` applies the saved theme before the page paints.
 - Keyboard diagram: shows each button with its push and pull notes. It is not clickable. Each finger covers one column (`DEFAULT_FINGERS` in `music/layouts.js`), and the user cannot change the fingers. The System menu here and in Settings stay in sync. The Pin toggle keeps the diagram at the bottom of the screen.
+- Notation intro (`ui/intro.js`): on Scales, Chords and Tunes, a modal opens 5 seconds after the page loads. Its title is "Not a concertina player?". It shows sample cards for Symbols, Arrows and Only the notes as radio buttons, with the current notation checked (Words is left out on purpose). A radio click sets the notation at once, through the Settings radios. Understood saves the flag `notationIntro` in `localStorage`, and the modal never shows again. Any other close (×, Escape, a click on the backdrop, or the Settings link) saves `concertina:notationIntro` in `sessionStorage` only, so the modal shows again in the next session. The Settings link in the modal closes it and opens the Settings panel. While playback runs or another panel is open, it waits 5 more seconds.
 - Legend: one quiet line under `.sheet-sub`, above the hints: L Left hand, R Right hand, the fingers, push and pull. Its `<legend>` is visually hidden. It hides with "Only note".
 - The Escape key stops all playback and the count-in on every page. During playback, a red Stop button (`#stop-all`) also shows below the header, for touch screens. It shows only while the pressed Play button is not fully on screen (`updateStopAll` in `ui/player.js`), so the page never shows two Stop buttons.
 - Hover over a card or a button to hear its note. Hover is silent during playback. During playback, the card and the keyboard button light up.
+
+## License
+
+The code is under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`, in `LICENSE`). Anyone who runs a changed copy as a website must offer its full source to the users of that site. The owner keeps the copyright, so the owner can charge on tina.pub and sell other licenses. Outside contributions need the contributor's permission before the owner can relicense them.
 
 ## Architecture
 
@@ -233,7 +238,7 @@ Other rules:
 | `styles` | Fingering per tune title |
 | `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `practiceLoop`, `skipCountdown` | Scales page |
 | `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicings`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
-| `library`, `subscribed` | My library entries, and whether this device signed up for news |
+| `library`, `subscribed`, `notationIntro` | My library entries, whether this device signed up for news, and whether the learner clicked Understood in the notation intro |
 | `abc`, `tuneTempo`, `tuneSource`, `sessionTune`, `transpose` | Tunes page (`sessionTune` holds the loaded tune and its settings) |
 | `choices` | Button choices per page, system and tune (Scales and Tunes) |
 

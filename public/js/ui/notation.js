@@ -69,15 +69,15 @@ export function fingerTitle(side, finger, reach, dir) {
 }
 
 // The inside of a card: the small note name, the hand and finger (L1, R4′), and the bellows direction.
-export function cardBody(name, finger, reach, side, dir) {
-	if (noteOnly()) {
+export function cardBody(name, finger, reach, side, dir, style = state.dirStyle) {
+	if (style === 'none') {
 		return `<span class="note-only">${pitchHtml(name)}</span>`;
 	}
 	const pitch = `<span class="pitch">${pitchHtml(name)}</span>`;
 	const handFinger = `<span class="tab"><span class="hand-${side}">${side}</span>${finger}${reach ? REACH_MARK : ''}</span>`;
 	const marks = { arrows: ARROWS, symbols: SYMBOLS };
-	const mark = marks[state.dirStyle] ? marks[state.dirStyle][dir] : DIR_LABELS[state.dirStyle][dir];
-	return `${pitch}${handFinger}<span class="dir dir-${state.dirStyle}" aria-label="${dir}">${mark}</span>`;
+	const mark = marks[style] ? marks[style][dir] : DIR_LABELS[style][dir];
+	return `${pitch}${handFinger}<span class="dir dir-${style}" aria-label="${dir}">${mark}</span>`;
 }
 
 // Neighbour cards in the same lane and bellows direction join into one block. "Only note" keeps them apart.

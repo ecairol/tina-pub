@@ -1,6 +1,7 @@
 import * as audio from './audio.js';
 import { renderShell } from './shell.js';
 import { initSubscribe } from './forms.js';
+import { initIntro } from './intro.js';
 import { render } from './render.js';
 import { clearChoices, forgetChoices } from './choices.js';
 import { player, stopAll, stopPlayback, updateStopAll, updateSoundHint, enableAudio, preloadSamples, playOnHover, highlight } from './player.js';
@@ -27,6 +28,7 @@ export function start(hooks) {
 		resizeTimer = setTimeout(render, 150);
 	});
 	render();
+	initIntro();
 }
 
 // A radio group saved in the store. onChange runs after the save.

@@ -8,7 +8,7 @@ export const state = {
 	sound: store.get('sound', true),
 	instrument: store.get('instrument', 'harmonica'),
 	palette: store.get('palette', 'blue-green'),
-	dirStyle: store.get('dirStyle', 'arrows'),
+	dirStyle: store.get('dirStyle', 'symbols'),
 	overrides: new Map(),
 	locked: new Map(),
 	choiceKey: null,
