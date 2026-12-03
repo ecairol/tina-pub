@@ -125,17 +125,17 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 - The sign-up form shows at the bottom of every page except Contact. The block ends with a link to Contact.
 - `ui/shell.js` renders it (`subscribeFormHtml`). The form's `data-source` (`scales`, `chords`, `tunes`, `library`) is saved with the sign-up.
-- The form posts JSON to `/api/subscribe` (`functions/api/subscribe.js`, a Spacefast Functions route). The function saves the sign-up in the Space database table `subscribers`. The first sign-up of an email stays: a later one with the same email changes nothing. A hidden `website` field traps bots. After a sign-up, every form shows a thank-you line instead (key `subscribed`). `npm run dev` runs the function on the local database.
+- The form posts JSON to `/api/subscribe` (`functions/api/subscribe.js`, a Spacefast Functions route). The function saves the sign-up in the Space database table `tp_subscribers`. The first sign-up of an email stays: a later one with the same email changes nothing. A hidden `website` field traps bots. After a sign-up, every form shows a thank-you line instead (key `subscribed`). `npm run dev` runs the function on the local database.
 
 ### Contact (`contact.html`)
 
 - A form with Name, Email and Message, for feature requests and questions. The About modal and the "Keep me up to date" block link here.
-- The form posts JSON to `/api/contact` (`functions/api/contact.js`). The function saves the message in the Space database table `messages`. A hidden `website` field traps bots.
+- The form posts JSON to `/api/contact` (`functions/api/contact.js`). The function saves the message in the Space database table `tp_messages`. A hidden `website` field traps bots.
 - Form protection, for both endpoints (`readForm` in `functions/_form.js`, `saveForm` in `functions/_db.js`):
   - A post must have `Content-Type: application/json` and an `Origin` of `https://tina.pub` or of the request itself. Any other post gets 403. The routes answer no preflight, so a page on another site cannot post.
   - A body larger than 16 KB gets 413. A body that is not a JSON object gets 400.
   - Limits: 5 saved posts per form, per visitor address, per hour. In total 200 messages and 500 sign-ups per day. A post over a limit gets 429 and saves nothing.
-  - Each saved post adds a row to `form_hits`: the form, a hash of the visitor address (`ip_hash`), `ref` (the subscriber email or the message id) and the time. The limits count these rows. The function deletes rows older than 30 days. To remove the posts of one address, delete the rows that its `ref` values name.
+  - Each saved post adds a row to `tp_form_hits`: the form, a hash of the visitor address (`ip_hash`), `ref` (the subscriber email or the message id) and the time. The limits count these rows. The function deletes rows older than 30 days. To remove the posts of one address, delete the rows that its `ref` values name.
   - The visitor address comes from `X-Forwarded-For`, then `X-Real-IP`, then `CF-Connecting-IP`. Which header Spacefast sets is not verified. With no address, only the daily limit applies.
   - A database error gives a 500 with `{ "error": "server" }` and a line in the runtime log.
 - Both forms share the `.form-stack`, `.form-field` and `.form-status` styles and the `sendForm` logic in `ui/forms.js`. Only sign-up forms have the `.subscribe-form` class, so the sign-up code never touches the contact form. After a send it shows "Thank you for your message. I will get back to you shortly."
@@ -172,7 +172,7 @@ Requirements: Node 22.13 or later. The project has no npm dependencies.
 | --- | --- |
 | `npm run dev` | Starts http://localhost:4400: the pages in `public/`, the functions in `functions/`, and a local database. It restarts when a function changes. `PORT=4401 npm run dev` picks another port. |
 | `npm test` | Runs the tests in `tests/` with the Node test runner. |
-| `npm run db -- "SELECT * FROM messages"` | Runs one SQL statement on the local database and prints the rows. |
+| `npm run db -- "SELECT * FROM tp_messages"` | Runs one SQL statement on the local database and prints the rows. |
 | `npm run build` | Copies `public/`, `functions/` and `sf.jsonc` into `dist/`, the folder that Spacefast publishes. |
 | `npm run deploy` | Owner only. Builds, then publishes `dist/` to the Space that `.spacefast/state.json` names. Git ignores `.spacefast/`, so a fresh clone has no target and the script stops. Spacefast also refuses anyone outside the owner's team. |
 
@@ -180,7 +180,7 @@ How the dev server copies production (`scripts/dev.js`):
 
 - Clean URLs (`/chords` serves `chords.html`) and the redirects in `sf.jsonc`.
 - The Spacefast file router: `functions/api/contact.js` answers `/api/contact`. Each handler exports one function per HTTP method (`export async function POST(request, { env, params })`). Files and folders that start with `_` are helpers and get no route.
-- `env.DB`: production gives a D1-style API (`env.DB.prepare(sql).bind(...).run()`, `.all()`, `.first()`) on MySQL. Locally `scripts/lib/d1-sqlite.js` gives the same API on SQLite (`node:sqlite`), in `.data/dev.sqlite`. Write SQL that both engines accept. Table definitions live in `functions/_db.js` in MySQL syntax; the dev server translates `INT AUTO_INCREMENT PRIMARY KEY` for SQLite. The functions create the tables only after a statement fails, so a normal request runs no `CREATE TABLE`. Do not use `ON DUPLICATE KEY`, `INSERT IGNORE` or `ON CONFLICT`: read first, then insert or update.
+- `env.DB`: production gives a D1-style API (`env.DB.prepare(sql).bind(...).run()`, `.all()`, `.first()`) on MySQL. Locally `scripts/lib/d1-sqlite.js` gives the same API on SQLite (`node:sqlite`), in `.data/dev.sqlite`. Write SQL that both engines accept. Table definitions live in `functions/_db.js` in MySQL syntax. Every table name starts with `tp_` (`TABLE` in `_db.js`), so SQL uses `TABLE.<name>` and never a bare name; the dev server translates `INT AUTO_INCREMENT PRIMARY KEY` for SQLite. The functions create the tables only after a statement fails, so a normal request runs no `CREATE TABLE`. Do not use `ON DUPLICATE KEY`, `INSERT IGNORE` or `ON CONFLICT`: read first, then insert or update.
 - `env` also holds the variables from a local `.env` file. In production, set them as Space variables.
 - `sf dev` (the Spacefast CLI) cannot run Functions, so the project uses its own dev server.
 

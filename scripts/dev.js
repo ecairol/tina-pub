@@ -109,5 +109,5 @@ server.on('error', (err) => {
 server.listen(PORT, '127.0.0.1', () => {
 	console.log(`Tina Pub runs at http://localhost:${PORT}`);
 	console.log(`Functions: ${routes.map((r) => r.pattern.source).join(', ') || 'none'}`);
-	console.log('Database: .data/dev.sqlite (npm run db -- "SELECT * FROM messages")');
+	console.log('Database: .data/dev.sqlite (npm run db -- "SELECT * FROM tp_messages")');
 });

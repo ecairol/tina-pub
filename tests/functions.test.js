@@ -22,7 +22,7 @@ test('subscribe keeps the first sign-up of an email', async () => {
 	const env = { DB: createD1(':memory:') };
 	assert.equal((await subscribe(post({ name: 'Ana', email: 'Ana@Example.com', source: 'tunes' }), { env })).status, 200);
 	assert.equal((await subscribe(post({ name: 'Not Ana', email: 'ana@example.com', source: 'chords' }), { env })).status, 200);
-	const { results } = await env.DB.prepare('SELECT * FROM subscribers').all();
+	const { results } = await env.DB.prepare('SELECT * FROM tp_subscribers').all();
 	assert.equal(results.length, 1);
 	assert.equal(results[0].name, 'Ana');
 	assert.equal(results[0].source, 'tunes');
@@ -39,7 +39,7 @@ test('contact saves a message and needs all three fields', async () => {
 	const env = { DB: createD1(':memory:') };
 	assert.equal((await contact(post({ ...hello, message: '' }), { env })).status, 422);
 	assert.equal((await contact(post(hello), { env })).status, 200);
-	const row = await env.DB.prepare('SELECT * FROM messages').first();
+	const row = await env.DB.prepare('SELECT * FROM tp_messages').first();
 	assert.equal(row.id, 1);
 	assert.equal(row.message, 'Hello');
 });
@@ -65,8 +65,8 @@ test('a visitor address can save 5 posts per hour, and each save notes its addre
 	assert.equal((await contact(post(hello, from('203.0.113.7')), { env })).status, 429);
 	assert.equal((await contact(post(hello, from('203.0.113.8')), { env })).status, 200);
 	assert.equal((await subscribe(post(hello, from('203.0.113.7')), { env })).status, 200);
-	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM messages').first()).n, 6);
-	const hits = (await env.DB.prepare('SELECT form, ip_hash, ref FROM form_hits ORDER BY id').all()).results;
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM tp_messages').first()).n, 6);
+	const hits = (await env.DB.prepare('SELECT form, ip_hash, ref FROM tp_form_hits ORDER BY id').all()).results;
 	assert.equal(hits.length, 7);
 	assert.match(hits[0].ip_hash, /^[0-9a-f]{32}$/);
 	assert.equal(hits[0].ref, '1');
@@ -81,7 +81,7 @@ test('contact stops at 200 messages per day', async () => {
 	}
 	assert.equal((await contact(post(hello, from('192.0.2.1')), { env })).status, 429);
 	assert.equal((await contact(post(hello), { env })).status, 429);
-	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM messages').first()).n, 200);
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM tp_messages').first()).n, 200);
 });
 
 test('a database error gives a plain 500', async () => {

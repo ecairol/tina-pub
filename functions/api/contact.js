@@ -1,5 +1,5 @@
 import { fail, readForm, isEmail } from '../_form.js';
-import { saveForm } from '../_db.js';
+import { saveForm, TABLE } from '../_db.js';
 
 // Saves a message from the Contact page.
 export async function POST(request, { env }) {
@@ -14,7 +14,7 @@ export async function POST(request, { env }) {
 		return fail('invalid', 422);
 	}
 	return saveForm(env.DB, { form: 'contact', ipHash: form.ipHash, perDay: 200 }, async () => {
-		const result = await env.DB.prepare('INSERT INTO messages (name, email, message) VALUES (?, ?, ?)').bind(name, email, message).run();
+		const result = await env.DB.prepare(`INSERT INTO ${TABLE.messages} (name, email, message) VALUES (?, ?, ?)`).bind(name, email, message).run();
 		return result?.meta?.last_row_id ?? '';
 	});
 }
