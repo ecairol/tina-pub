@@ -58,6 +58,10 @@ To help build Tina Pub, read [CONTRIBUTING.md](CONTRIBUTING.md).
 - The button layouts come from the 30-button charts on [concertina.info](https://www.concertina.info/).
 - Tunes load from [The Session](https://thesession.org/) and [Jam-da](https://jamda.app/).
 
+## License
+
+Tina Pub is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you run a changed copy as a website, you must offer its full source to the users of that site.
+
 ---
 
 <div align="center">

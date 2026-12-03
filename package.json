@@ -1,6 +1,7 @@
 {
 	"name": "tina-pub",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"type": "module",
 	"description": "Anglo concertina tabs for scales, chords and ABC tunes.",
 	"engines": {
