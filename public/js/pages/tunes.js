@@ -55,6 +55,9 @@ function setTuneSource(source) {
 	store.set('tuneSource', source);
 }
 
+// The field text of the tune on screen. The button reads Clear while the field still shows it, and Load for new text.
+let loadedText = '';
+
 // The status line under the link field. A loaded tune links back to its site, and to its source and licence when the site gives them.
 function urlStatus(text, { error = false, tune, setting, link } = {}) {
 	const status = $('#url-status');
@@ -83,6 +86,8 @@ function showLoadedTune(tune, settingId) {
 	if (!tune) {
 		store.set('sessionTune', null);
 		$('#tune-url').value = '';
+		loadedText = '';
+		updateLoadButton();
 		urlStatus('');
 		$('#url-status').innerHTML = URL_HELP;
 		return null;
@@ -107,6 +112,15 @@ function loadSetting(tune, settingId) {
 	$('#abc').dispatchEvent(new Event('input'));
 }
 
+function updateLoadButton() {
+	const text = $('#tune-url').value.trim();
+	const clear = Boolean(text) && text === loadedText;
+	const btn = $('#url-form .load-btn');
+	btn.textContent = clear ? 'Clear' : 'Load';
+	// A plain button for Clear, so Enter in the field still loads.
+	btn.type = clear ? 'button' : 'submit';
+}
+
 let tuneRequest;
 async function loadTuneUrl() {
 	const text = $('#tune-url').value.trim();
@@ -122,6 +136,8 @@ async function loadTuneUrl() {
 	try {
 		const id = ref ? ref.id : await searchTune(text, request.signal);
 		loadSetting(await site.fetch(id, request.signal), ref?.setting);
+		loadedText = text;
+		updateLoadButton();
 	} catch (err) {
 		if (err.name === 'AbortError') {
 			return;
@@ -196,8 +212,19 @@ function initTuneSource() {
 		e.preventDefault();
 		loadTuneUrl();
 	});
+	$('#url-form .load-btn').addEventListener('click', (e) => {
+		if (e.currentTarget.type !== 'button') {
+			return;
+		}
+		tuneRequest?.abort();
+		showLoadedTune(null);
+		$('#abc').value = '';
+		$('#abc').dispatchEvent(new Event('input'));
+		$('#tune-url').focus();
+	});
 	$('#tune-url').addEventListener('paste', () => setTimeout(loadTuneUrl));
 	$('#tune-url').addEventListener('input', () => {
+		updateLoadButton();
 		if (!$('#tune-url').value.trim()) {
 			tuneRequest?.abort();
 			showLoadedTune(null);
@@ -233,6 +260,8 @@ function initTuneSource() {
 	const saved = store.get('sessionTune', null);
 	if (saved) {
 		$('#tune-url').value = siteOf(saved).url(saved);
+		loadedText = $('#tune-url').value;
+		updateLoadButton();
 		showLoadedTune(saved, saved.current);
 	}
 	initStar(currentEntry);
@@ -242,7 +271,7 @@ function initTuneSource() {
 start({
 	tab: true,
 	init() {
-		initPlayControls('tuneTempo');
+		initPlayControls('tuneTempo', 100);
 		$('#transpose-down').addEventListener('click', () => setTranspose(currentTranspose() - 1));
 		$('#transpose-up').addEventListener('click', () => setTranspose(currentTranspose() + 1));
 		$('#tempo').addEventListener('change', updateStar);

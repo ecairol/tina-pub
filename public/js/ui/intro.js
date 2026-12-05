@@ -7,7 +7,7 @@ import { $ } from '../core/dom.js';
 
 // Tells other players about "Only the notes". Understood hides it for good; any other close hides it for this session.
 const SEEN_KEY = 'notationIntro';
-const DELAY = 5000;
+const DELAY = 4000;
 const PAGES = new Set(['scales', 'chords', 'tunes']);
 
 const C5 = { letter: 'C', acc: '', octave: 5 };
@@ -40,7 +40,7 @@ function introHtml() {
 	return `<dialog id="notation-intro" class="about intro" aria-labelledby="intro-title" aria-describedby="intro-text">
 		<form method="dialog" class="about-close-form"><button class="about-close" aria-label="Close">${CLOSE_ICON}</button></form>
 		<h2 id="intro-title">Not a concertina player?</h2>
-		<p id="intro-text">Tina Pub is made for concertina players; however, it is also useful for any other instrument. Each note shows the hand, the finger and the bellows direction. If you play another instrument, pick <strong>Only the notes</strong>.</p>
+		<p id="intro-text">For concertina notation, each note shows the hand, the finger and the bellows direction. If you play another instrument, pick <strong>Only the notes</strong>.</p>
 		<fieldset class="intro-options">
 			<legend>Notation</legend>
 			${options}
