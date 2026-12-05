@@ -97,6 +97,7 @@ function aboutHtml() {
 		<p class="about-thanks">Thanks to <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener">MIDI.js Soundfonts</a> for the sound samples,
 			<a href="https://www.concertina.info/" target="_blank" rel="noopener">concertina.info</a> for the button layouts, and
 			<a href="https://thesession.org/" target="_blank" rel="noopener">The Session</a> for the example tunes.</p>
+		<p class="about-powered">Powered by <a href="https://spacefast.com/" target="_blank" rel="noopener">Spacefast</a>.</p>
 	</dialog>`;
 }
 

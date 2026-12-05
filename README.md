@@ -1,12 +1,12 @@
 <div align="center">
 
-# 🪗 Tina Pub
+# Tina Pub
 
-**Learn the Anglo concertina by playing.**
+**🪗 Tool to learn and practice the concertina and other bisonoric bellows instruments.**
 
 Scales, chords and tunes in a tab that shows you which button to press, with which finger, and which way to move the bellows.
 
-Today: the 30-button Anglo concertina. Next: the button accordion.
+**[https://tina.pub](https://tina.pub)**
 
 </div>
 
@@ -20,19 +20,24 @@ Today: the 30-button Anglo concertina. Next: the button accordion.
 | 🎶 **Chords** | See the chords of any key. Build your own progression and play it in any meter. |
 | 📜 **Tunes** | Paste a link from The Session or Jam-da, or a tune in ABC notation, and get a tab you can play along with. |
 
-## How to read a card
+## The concertina notation
+
+Each note is a card. A card shows the note, the hand and finger, and the bellows direction.
+
+<img src="docs/img/notation.png" width="460" alt="Sample cards for C5 and D5 in the three notations: Symbols, Arrows and Only the notes">
 
 ```
-  G₄     ← the note
-  L2     ← left hand, middle finger
-  →←     ← push (close the bellows)
+  C₅     ← the note
+  R1     ← right hand, index finger
+  ×      ← push (close the bellows)
 ```
 
 - **L** is the left hand. **R** is the right hand.
 - **1** index · **2** middle · **3** ring · **4** pinky
-- **→←** push · **←→** pull
+- **×** push · **○** pull. Settings can show arrows instead: **→←** push · **←→** pull.
 - **′** means stretch to an outer button.
 - **↻** means another button can play this note. Click it to try it.
+- **Only the notes** hides the hand, the finger and the direction, for players of other instruments.
 
 Cards with the same bellows direction join into one block.
 

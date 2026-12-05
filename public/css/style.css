@@ -1840,7 +1840,14 @@ body.settings-open .settings-scrim {
 	margin-bottom: 0;
 }
 
-.about-thanks a {
+.about .about-powered {
+	margin: 0.5rem 0 0;
+	font-size: var(--small);
+	color: var(--muted);
+}
+
+.about-thanks a,
+.about-powered a {
 	color: inherit;
 }
 
