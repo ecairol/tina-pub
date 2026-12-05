@@ -72,8 +72,7 @@ function chordHtml(chord, ref, kind) {
 	return `<div class="measure chord" data-chord="${ref}" style="grid-template-columns:${cols};min-width:${CHORD_MIN + MEASURE_EXTRA}px">${head}${lanes}${cells}</div>`;
 }
 
-// Full chords or root and fifth only, saved per key.
-const chordVoicing = () => state.chordVoicings[$('#chord-key').value] || 'open';
+const chordVoicing = () => state.chordVoicing;
 
 // Turns a chord of the key into a playable chord. pickFor(chord) names the voicing to use, if any.
 function voiceChord(raw, mode, pickFor) {
@@ -334,8 +333,8 @@ start({
 		);
 		document.querySelectorAll('input[name="chord-voicing"]').forEach((radio) =>
 			radio.addEventListener('change', (e) => {
-				state.chordVoicings[$('#chord-key').value] = e.target.value;
-				store.set('chordVoicings', state.chordVoicings);
+				state.chordVoicing = e.target.value;
+				store.set('chordVoicing', state.chordVoicing);
 				stopPlayback();
 				render();
 			})

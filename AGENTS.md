@@ -72,7 +72,7 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 - Key: the same grouped list as Scales, as a select in the tab title: "Chords in [D major]". The default is C major.
 - Chords: All major and minor (default), or Main 3. In major keys, Main 3 is I, IV and V. In minor, dorian and mixolydian keys, it is the tonic chord, the ♭VII chord and the chord on the fourth degree.
 - Octave chords: the diminished chord (vii°) and any chord with no voicing show as the root in octaves, named for example "F♯ oct". The search prefers 3 notes and may use both hands for this.
-- Toggle under the title: Without thirds (the default; root and fifth, named G5) or Full chords. The choice is saved per key.
+- Toggle under the title: Without thirds (the default; root and fifth, named G5) or Full chords. The choice is saved once for all keys (key `chordVoicing`), so a change of key keeps it.
 - ↻ moves to the next voicing. The choice is saved per chord name, as its list of buttons, so it lasts after a reload.
 - Preferred voicings in `PREFERRED` (`music/chords.js`) set the default voicing of a chord:
   - G5: pull G3 D4 G4 on the left C row and accidental row.
@@ -139,7 +139,7 @@ The three pages share one header, one Settings panel and one keyboard diagram.
   - The visitor address comes from `X-Forwarded-For`, then `X-Real-IP`, then `CF-Connecting-IP`. Which header Spacefast sets is not verified. With no address, only the daily limit applies.
   - A database error gives a 500 with `{ "error": "server" }` and a line in the runtime log.
 - Both forms share the `.form-stack`, `.form-field` and `.form-status` styles and the `sendForm` logic in `ui/forms.js`. Only sign-up forms have the `.subscribe-form` class, so the sign-up code never touches the contact form. After a send it shows "Thank you for your message. I will get back to you shortly."
-- The owner wants each message by email. Spacefast email sending needs beta access for this Space (`getSpaceEmail` reports `beta_access_required`), so today the messages stay in the database only. Read them in the Spacefast dashboard: Database → Open db console. Keep the owner's address out of the client code.
+- The owner wants each message by email. Spacefast sends email only for teams on the Go plan or higher. On the Free plan the daily allowance is 0, and `getSpaceEmail` reports `beta_access_required` (an old reason code that Spacefast kept for older clients). Until then, the messages stay in the database only. With DNS outside Spacefast, the two DKIM CNAME records that `getSpaceEmail` lists must be added in Cloudflare. Read them in the Spacefast dashboard: Database → Open db console. Keep the owner's address out of the client code.
 
 ### Shared parts
 
@@ -217,7 +217,7 @@ Other rules:
 ### Key algorithms
 
 - **Button choice (`solve` in `music/fingering.js`):** a Viterbi search picks one button for each note. Its costs are the row, a change of bellows direction, a change of row, the same finger on a new button, and a stretch. Along the rows and Across the rows use different costs. A click on a card sets an override for that note. The click also locks every other note to its current button (`state.locked`), so only the clicked card changes. The choices are saved in `localStorage` per page, system and tune (key `choices`), as `button:dir:midi` per note index. A saved choice applies only if that note has the same pitch and the button still plays it. Reset choices and a new fingering delete the saved choices of that tune.
-- **Chord voicings (`chordVoicings` in `music/chords.js`):** every note of a chord must sound in one bellows direction, on one hand, with a different finger per button. A full chord needs the root and the third. A chord without thirds needs the root and the fifth. The costs prefer the left hand, the root in the bass, a span of one octave or less, fewer rows, and no accidental-row buttons.
+- **Chord voicings (`chordVoicings` in `music/chords.js`):** every note of a chord must sound in one bellows direction, on one hand, with a different finger per button. The one exception: a finger can hold its reach button and its home button in the same row (for example the low G, `L4′ + L4 + L3` on the pull). A full chord needs the root and the third. A chord without thirds needs the root and the fifth. The costs prefer the left hand, the root in the bass, a span of one octave or less, fewer rows, and no accidental-row buttons.
 - **Play order (`playOrder` in `music/measures.js`):** this function unfolds repeats and endings. A 2nd ending ends at a double bar, at a new repeat start, or after as many bars as the 1st ending.
 - **Timing:** a step has MIDI notes, a length in beats, an accent level and the cards to light up. The seconds per step are `beats × 60 / tempo`.
 
@@ -237,7 +237,7 @@ Other rules:
 | `theme`, `system`, `palette`, `dirStyle`, `sound`, `instrument`, `pinKeyboard` | Settings |
 | `styles` | Fingering per tune title |
 | `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `practiceLoop`, `skipCountdown` | Scales page |
-| `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicings`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
+| `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicing`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
 | `library`, `subscribed`, `notationIntro` | My library entries, whether this device signed up for news, and whether the learner clicked Understood in the notation intro |
 | `abc`, `tuneTempo`, `tuneSource`, `sessionTune`, `transpose` | Tunes page (`sessionTune` holds the loaded tune and its settings) |
 | `choices` | Button choices per page, system and tune (Scales and Tunes) |

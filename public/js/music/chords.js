@@ -79,6 +79,16 @@ const PREFERRED = {
 
 export const voicingKey = (notes) => notes.map((n) => `${n.button.id}:${n.dir}`).sort().join(' ');
 
+// One finger per button, except that a finger can hold its reach button and its home button together in one row (L4′ + L4).
+function fingersFit(notes) {
+	const byFinger = new Map();
+	for (const n of notes) {
+		const key = `${n.button.side}${n.finger}`;
+		byFinger.set(key, [...(byFinger.get(key) || []), n]);
+	}
+	return [...byFinger.values()].every((group) => group.length === 1 || (group.length === 2 && group[0].button.row === group[1].button.row && group.some((n) => n.reach)));
+}
+
 function extraVoicing(chord, buttons, fingerOf, isReach) {
 	const spec = PREFERRED[chord.name]?.extra;
 	if (!spec) {
@@ -123,9 +133,8 @@ export function chordVoicings(chord, buttons, fingerOf, isReach, limit = 6) {
 				for (const notes of combinations(cands, size)) {
 					const pcs = new Set(notes.map((n) => n.midi % 12));
 					const midis = new Set(notes.map((n) => n.midi));
-					const fingers = new Set(notes.map((n) => `${n.button.side}${n.finger}`));
 					const hands = new Set(notes.map((n) => n.button.side));
-					if (!pcs.has(root) || !pcs.has(third) || midis.size < notes.length || fingers.size < notes.length || (side === 'both' && hands.size < 2)) {
+					if (!pcs.has(root) || !pcs.has(third) || midis.size < notes.length || !fingersFit(notes) || (side === 'both' && hands.size < 2)) {
 						continue;
 					}
 					notes.sort((a, b) => a.midi - b.midi);

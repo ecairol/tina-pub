@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseABC } from '../public/js/music/abc.js';
 import { SYSTEMS, buildButtons } from '../public/js/music/layouts.js';
-import { STYLES, buildIndex, solve } from '../public/js/music/fingering.js';
+import { STYLES, buildIndex, solve, fingerOf, isReach } from '../public/js/music/fingering.js';
+import { keyChords, chordVoicings, voicingKey } from '../public/js/music/chords.js';
 import { buildMeasures, playOrder } from '../public/js/music/measures.js';
 import { scaleAbc } from '../public/js/music/scales.js';
 import { transposeKey, transposeTune } from '../public/js/music/transpose.js';
@@ -67,4 +68,26 @@ test('playOrder plays the repeat and takes the second ending', () => {
 	assert.equal(order.length, 16);
 	assert.equal(order[7].ending, '1');
 	assert.equal(order.at(-1).ending, '2');
+});
+
+test('the low G chord (L4′ + L4 + L3, pull) is a voicing of G', () => {
+	const buttons = buildButtons(SYSTEMS.wheatstone);
+	const g = keyChords('G', 'all')[0];
+	const keys = chordVoicings(g, buttons, fingerOf, (b) => isReach(b, buttons)).map((v) => voicingKey(v.notes));
+	assert.ok(keys.includes('L-C-1:pull L-C-2:pull L-C-3:pull'));
+});
+
+test('one finger never holds two buttons in different rows', () => {
+	const buttons = buildButtons(SYSTEMS.wheatstone);
+	const reach = (b) => isReach(b, buttons);
+	for (const chord of keyChords('C', 'all')) {
+		for (const v of chordVoicings(chord, buttons, fingerOf, reach)) {
+			const rows = new Map();
+			for (const n of v.notes) {
+				const key = `${n.button.side}${n.finger}`;
+				assert.ok(!rows.has(key) || rows.get(key) === n.button.row, `${chord.name}: ${voicingKey(v.notes)}`);
+				rows.set(key, n.button.row);
+			}
+		}
+	}
 });
