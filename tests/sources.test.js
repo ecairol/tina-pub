@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTuneLink } from '../public/js/sources/index.js';
-import { settingAbc, keyField } from '../public/js/sources/thesession.js';
+import { settingAbc, keyField, searchTune, looksLikeLink } from '../public/js/sources/thesession.js';
 
 test('parseTuneLink reads The Session links', () => {
 	assert.deepEqual(parseTuneLink('https://thesession.org/tunes/475'), { site: 'session', id: 475, setting: null });
@@ -25,4 +25,23 @@ test('settingAbc builds a full ABC header for a Session setting', () => {
 	assert.match(abc, /^X: 1\nT: Off to California\nR: hornpipe\nM: 4\/4\nL: 1\/8/);
 	assert.match(abc, /K: G major\nGA\|B2\nc2$/);
 	assert.equal(keyField('Edorian'), 'E dorian');
+});
+
+test('looksLikeLink tells a web address from a tune name', () => {
+	assert.equal(looksLikeLink('https://example.com/tunes/1'), true);
+	assert.equal(looksLikeLink('example.com/tunes/1'), true);
+	assert.equal(looksLikeLink('A Slip Of A Thing'), false);
+	assert.equal(looksLikeLink("The Bride's A Bonny Wee Thing"), false);
+});
+
+test('searchTune returns the first match of The Session search', async (t) => {
+	const urls = [];
+	t.mock.method(globalThis, 'fetch', async (url) => {
+		urls.push(url);
+		const tunes = url.includes('zzqq') ? [] : [{ id: 20793, name: 'A Slip Of A Thing' }];
+		return { ok: true, json: async () => ({ tunes }) };
+	});
+	assert.equal(await searchTune(' A Slip Of A Thing '), 20793);
+	assert.match(urls[0], /\/tunes\/search\?q=A%20Slip%20Of%20A%20Thing&format=json/);
+	await assert.rejects(searchTune('zzqq'), /no-match/);
 });

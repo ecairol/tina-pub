@@ -1,4 +1,5 @@
 import { parseTuneUrl, fetchTune, settingAbc, tuneUrl, keyField } from './thesession.js';
+export { searchTune, looksLikeLink } from './thesession.js';
 import { parseJamdaUrl, fetchJamdaTune, jamdaAbc, jamdaUrl } from './jamda.js';
 
 export { jamdaPage } from './jamda.js';

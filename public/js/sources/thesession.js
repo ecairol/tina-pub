@@ -20,6 +20,22 @@ export function parseTuneUrl(text) {
 	return m ? { site: 'session', id: Number(m[1]), setting: m[2] ? Number(m[2]) : null } : null;
 }
 
+// Text that looks like a web address. Any other text is a tune name to search for.
+export const looksLikeLink = (text) => /^[a-z]+:\/\/|^[\w-]+(\.[\w-]+)+\//i.test((text || '').trim());
+
+// Returns the id of the best match on The Session for a tune name. The Session sorts the results by relevance.
+export async function searchTune(name, signal) {
+	const res = await fetch(`https://thesession.org/tunes/search?q=${encodeURIComponent(name.trim())}&format=json&perpage=1`, { signal });
+	if (!res.ok) {
+		throw new Error('http');
+	}
+	const d = await res.json();
+	if (!d.tunes?.length) {
+		throw new Error('no-match');
+	}
+	return d.tunes[0].id;
+}
+
 export async function fetchTune(id, signal) {
 	const res = await fetch(`https://thesession.org/tunes/${id}?format=json`, { signal });
 	if (!res.ok) {

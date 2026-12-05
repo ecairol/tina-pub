@@ -1,5 +1,5 @@
 import { meterOrDefault, countInBeats } from '../music/meter.js';
-import { TUNE_SITES, siteOf, parseTuneLink, jamdaPage } from '../sources/index.js';
+import { TUNE_SITES, siteOf, parseTuneLink, jamdaPage, searchTune, looksLikeLink } from '../sources/index.js';
 import { state, currentStyle, currentTranspose } from '../core/state.js';
 import { store } from '../core/store.js';
 import { $, outLink } from '../core/dom.js';
@@ -11,7 +11,7 @@ import { initPlayControls, stopPlayback, tuneSteps, setTempoUnit } from '../ui/p
 import { initStar, updateStar, savedEntry } from '../ui/library.js';
 
 const URL_HELP =
-	'Paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.';
+	'Or paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.';
 
 const currentMeter = () => meterOrDefault(state.tune?.meter);
 
@@ -109,23 +109,27 @@ function loadSetting(tune, settingId) {
 
 let tuneRequest;
 async function loadTuneUrl() {
-	const ref = parseTuneLink($('#tune-url').value);
-	if (!ref) {
-		urlStatus('Paste a link to a tune on thesession.org or jamda.app, for example https://thesession.org/tunes/475.', { error: true });
+	const text = $('#tune-url').value.trim();
+	const ref = parseTuneLink(text);
+	if (!ref && (!text || looksLikeLink(text))) {
+		urlStatus('Type the name of a tune, or paste a link to a tune on thesession.org or jamda.app.', { error: true });
 		return;
 	}
-	const site = TUNE_SITES[ref.site];
+	const site = TUNE_SITES[ref?.site || 'session'];
 	tuneRequest?.abort();
 	const request = (tuneRequest = new AbortController());
-	urlStatus('Loading the tune…');
+	urlStatus(ref ? 'Loading the tune…' : 'Searching The Session…');
 	try {
-		loadSetting(await site.fetch(ref.id, request.signal), ref.setting);
+		const id = ref ? ref.id : await searchTune(text, request.signal);
+		loadSetting(await site.fetch(id, request.signal), ref?.setting);
 	} catch (err) {
 		if (err.name === 'AbortError') {
 			return;
 		}
 		if (err.message === 'closed') {
 			urlStatus('This tune is not open for export. ', { error: true, link: { href: jamdaPage(ref.id), text: 'Open it on Jam-da' } });
+		} else if (err.message === 'no-match') {
+			urlStatus('The Session has no tune with this name. Check the spelling, or paste a link.', { error: true });
 		} else {
 			urlStatus(err.message === 'not-found' ? `${site.label} has no tune at this link. Check the link.` : 'The tune did not load. Check your connection, or paste the ABC notation instead.', { error: true });
 		}
@@ -207,10 +211,23 @@ function initTuneSource() {
 			loadSetting(tune, Number($('#tune-setting').value));
 		}
 	});
+	let exampleClick = 0;
 	document.querySelectorAll('.example').forEach((btn) =>
-		btn.addEventListener('click', () => {
+		btn.addEventListener('click', async () => {
+			const click = ++exampleClick;
+			const status = $('#example-status');
+			status.classList.remove('is-error');
+			status.textContent = 'Loading the tune…';
 			$('#tune-url').value = btn.dataset.url;
-			loadTuneUrl();
+			await loadTuneUrl();
+			if (click !== exampleClick) {
+				return;
+			}
+			// The link status line is hidden while ABC notation is selected, so the error shows here too.
+			const urlLine = $('#url-status');
+			const failed = urlLine.classList.contains('is-error');
+			status.classList.toggle('is-error', failed);
+			status.replaceChildren(...(failed ? [...urlLine.childNodes].map((n) => n.cloneNode(true)) : []));
 		})
 	);
 	const saved = store.get('sessionTune', null);

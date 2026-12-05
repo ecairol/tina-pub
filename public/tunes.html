@@ -32,23 +32,24 @@
 	<main>
 		<section class="input controls">
 			<div class="segmented tune-source" role="radiogroup" aria-label="Tune source">
-				<label><input type="radio" name="source" value="url" checked><span>Tune URL</span></label>
+				<label><input type="radio" name="source" value="url" checked><span>Tune name or URL</span></label>
 				<label><input type="radio" name="source" value="abc"><span>ABC notation</span></label>
 			</div>
 			<div id="source-url" class="source-panel">
-				<label for="tune-url" class="label">Link to a tune on The Session or Jam-da</label>
+				<label for="tune-url" class="label">Tune name, or a link to The Session or Jam-da</label>
 				<form id="url-form" class="url-form" novalidate>
-					<input type="url" id="tune-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://thesession.org/tunes/475" aria-describedby="url-status">
+					<input type="text" id="tune-url" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="eg: A Slip Of A Thing" aria-describedby="url-status">
 					<button type="submit" class="load-btn">Load</button>
 				</form>
 				<label class="field setting-field" hidden><span>Setting</span><select id="tune-setting"></select></label>
-				<p id="url-status" class="hint input-help" aria-live="polite">Paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/en/songs/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.</p>
-				<p class="hint input-help">Not sure what to play? Try <button type="button" class="link example" data-url="https://thesession.org/tunes/30">Off to California</button>, <button type="button" class="link example" data-url="https://thesession.org/tunes/55">The Kesh</button> or <button type="button" class="link example" data-url="https://thesession.org/tunes/475">King of the Fairies</button>.</p>
+				<p id="url-status" class="hint input-help" aria-live="polite">Or paste the link of a tune page on <a href="https://thesession.org/" target="_blank" rel="noopener">thesession.org</a> or <a href="https://jamda.app/en/songs/" target="_blank" rel="noopener">jamda.app</a>. The app loads its ABC notation.</p>
 			</div>
 			<div id="source-abc" class="source-panel" hidden>
 				<label for="abc" class="label">ABC notation</label>
 				<textarea id="abc" spellcheck="false" aria-describedby="abc-help" placeholder="T: Loch Lomond&#10;R: reel&#10;M: 4/4&#10;L: 1/8&#10;K: Amaj&#10;EF|A2 AB c2 BA|B2 BA F2 EF|A2 A2 A2 ce|f4 e2 e2|&#10;f2 fe c2 ce|dcBA F2 EF|A&lt;A c&lt;e f2 ec|B4 A2||"></textarea>
 				<p id="abc-help" class="hint input-help">Paste the ABC notation of a tune. Include the <code>K:</code> (key) line so that the sharps and flats are correct. The tablature shows below.</p>
+				<p class="hint input-help">Not sure what to play? Try <button type="button" class="link example" data-url="https://thesession.org/tunes/30">Off to California</button>, <button type="button" class="link example" data-url="https://thesession.org/tunes/55">The Kesh</button> or <button type="button" class="link example" data-url="https://thesession.org/tunes/475">King of the Fairies</button>.</p>
+				<p id="example-status" class="hint input-help" aria-live="polite"></p>
 			</div>
 		</section>
 

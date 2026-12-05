@@ -776,14 +776,14 @@ input[type="number"] {
 
 select:hover,
 input[type="number"]:hover,
-input[type="url"]:hover,
+#tune-url:hover,
 .form-field input:hover {
 	background-color: var(--panel);
 }
 
 select:focus-visible,
 input[type="number"]:focus-visible,
-input[type="url"]:focus-visible,
+#tune-url:focus-visible,
 .form-field input:focus-visible {
 	outline: none;
 	border-bottom-color: var(--focus);
@@ -1364,21 +1364,11 @@ body.no-concertina .measure {
 	padding: 0 4px;
 }
 
-/* The note being played: reversed to ink, ringed in rubric red. */
 .card.playing {
-	background: var(--ink);
-	color: var(--bg);
-	border-color: var(--ink);
+	background: var(--highlight);
 	outline: 3px solid var(--rubric);
 	outline-offset: 2px;
 	z-index: 1;
-}
-
-.card.playing .pitch,
-.card.playing .hand-L,
-.card.playing .hand-R,
-.card.playing .alts {
-	color: var(--bg);
 }
 
 /* Hand colors */
@@ -2058,7 +2048,7 @@ textarea::placeholder {
 	max-width: 42rem;
 }
 
-input[type="url"] {
+#tune-url {
 	flex: 1;
 	min-width: 0;
 	font: 0.9375rem var(--mono);
@@ -2070,7 +2060,7 @@ input[type="url"] {
 	background: transparent;
 }
 
-input[type="url"]::placeholder {
+#tune-url::placeholder {
 	color: var(--muted);
 	font-weight: 400;
 }
@@ -2110,8 +2100,13 @@ input[type="url"]::placeholder {
 	text-overflow: ellipsis;
 }
 
-#url-status.is-error {
+#url-status.is-error,
+#example-status.is-error {
 	color: var(--missing);
+}
+
+#example-status:empty {
+	display: none;
 }
 
 .input-help + .input-help {
