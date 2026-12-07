@@ -675,6 +675,17 @@ main > :first-child {
 	font-size: var(--small);
 }
 
+/* The key stands out on Tunes only; the Scales title already names it. */
+.meta-key {
+	font-weight: inherit;
+}
+
+[data-page="tunes"] .meta-key {
+	color: var(--ink);
+	font-size: 1rem;
+	font-weight: 700;
+}
+
 .sheet > .hint {
 	margin: 0.9rem 0 1.5rem;
 }

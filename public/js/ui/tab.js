@@ -3,7 +3,7 @@ import { parseABC } from '../music/abc.js';
 import { transposeTune } from '../music/transpose.js';
 import { STYLES, buildIndex, solve } from '../music/fingering.js';
 import { state, noteOnly, currentStyle, currentTranspose } from '../core/state.js';
-import { $ } from '../core/dom.js';
+import { $, textEl } from '../core/dom.js';
 import { renderTune } from './notation.js';
 import { choiceKey, loadChoices, saveChoices, fixedChoice } from './choices.js';
 import { highlight } from './player.js';
@@ -30,9 +30,13 @@ export function renderTab(abc, titlePrefix = '') {
 
 	const missing = state.result.filter((r) => r === null).length;
 	$('#tune-title').textContent = state.title.slice(titlePrefix.length);
-	$('#tune-meta').textContent = [tune.key && `Key: ${keyLabel(tune.key)}${tune.fromKey ? ` (from ${keyLabel(tune.fromKey)})` : ''}`, tune.meter && `Meter: ${tune.meter}`, `${tune.notes.length} notes`, missing && `${missing} not playable`]
-		.filter(Boolean)
-		.join(' · ');
+	const rest = [tune.meter && `Meter: ${tune.meter}`, `${tune.notes.length} notes`, missing && `${missing} not playable`].filter(Boolean).join(' · ');
+	const meta = $('#tune-meta');
+	meta.replaceChildren();
+	if (tune.key) {
+		meta.append(textEl('strong', 'meta-key', `Key: ${keyLabel(tune.key)}${tune.fromKey ? ` (from ${keyLabel(tune.fromKey)})` : ''}`), ' · ');
+	}
+	meta.append(rest);
 	const fingering = $(`input[name="fingering"][value="${currentStyle()}"]`);
 	if (fingering) {
 		fingering.checked = true;
