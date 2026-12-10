@@ -1,24 +1,14 @@
-import { DEFAULT_FINGERS } from './layouts.js';
-
 // Costs of the two fingering styles. Lower costs win.
 export const STYLES = {
-	along: { row: { C: 0, G: 0.4, acc: 1.2 }, dirChange: 0.2, rowChange: 1, sameFinger: 3 },
-	across: { row: { C: 0, G: 0.2, acc: 1 }, dirChange: 1.2, rowChange: 0, sameFinger: 3 },
+	along: { row: { C: 0, G: 0.4, acc: 1.2, bottom: 1.4 }, dirChange: 0.2, rowChange: 1, sameFinger: 3 },
+	across: { row: { C: 0, G: 0.2, acc: 1, bottom: 1.2 }, dirChange: 1.2, rowChange: 0, sameFinger: 3 },
 };
 
 const REACH_COST = 0.3;
 
-export function fingerOf(button) {
-	return DEFAULT_FINGERS[button.side][button.col - 1];
-}
+export const fingerOf = (button) => button.finger;
 
-// A finger that covers two or more columns in a row has to stretch to the outermost one.
-export function isReach(button, buttons) {
-	const finger = fingerOf(button);
-	const shared = buttons.filter((b) => b.side === button.side && b.row === button.row && b.id !== button.id && fingerOf(b) === finger);
-	const outer = (b) => (b.side === 'L' ? -b.col : b.col);
-	return shared.length > 0 && shared.every((b) => outer(button) > outer(b));
-}
+export const isReach = (button) => button.reach;
 
 const staticCost = (o, style) => style.row[o.button.row] + (o.reach ? REACH_COST : 0);
 
@@ -31,7 +21,7 @@ export function buildIndex(buttons, style) {
 			if (!index.has(midi)) {
 				index.set(midi, []);
 			}
-			index.get(midi).push({ button, dir, finger: fingerOf(button), reach: isReach(button, buttons) });
+			index.get(midi).push({ button, dir, finger: fingerOf(button), reach: isReach(button) });
 		}
 	}
 	for (const list of index.values()) {

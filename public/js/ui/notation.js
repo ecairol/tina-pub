@@ -1,4 +1,4 @@
-import { ROWS, ROW_LABELS } from '../music/layouts.js';
+import { ROW_LABELS, SYSTEMS, systemRows } from '../music/layouts.js';
 import { buildMeasures, numberBars, packRows } from '../music/measures.js';
 import { state, noteOnly } from '../core/state.js';
 import { $, esc } from '../core/dom.js';
@@ -36,7 +36,7 @@ export const SYMBOLS = {
 };
 
 const REACH_MARK = '<span class="reach" title="Stretch to reach this button">′</span>';
-const LANE = { acc: 1, C: 2, G: 3 };
+const LANE = { acc: 1, C: 2, G: 3, bottom: 4 };
 const FINGER_NAMES = { 1: 'index', 2: 'middle', 3: 'ring', 4: 'pinky' };
 
 // Pixel sizes. They must match the card and measure sizes in style.css.
@@ -55,8 +55,9 @@ export const gutterWidth = (el = document.documentElement) => {
 };
 // "Only note" puts every card in one lane with no lane names.
 export const laneOf = (row) => (noteOnly() ? 1 : LANE[row]);
-export const laneLines = () => (noteOnly() ? [1] : [1, 2, 3]).map((r) => `<div class="lane-line" style="grid-row:${r}"></div>`).join('');
-export const gutterHtml = () => `<div class="gutter">${ROWS.map((r) => `<span class="gutter-${r}">${ROW_LABELS[r]}</span>`).join('')}</div>`;
+export const lanes = () => systemRows(SYSTEMS[state.system]);
+export const laneLines = () => (noteOnly() ? ['acc'] : lanes()).map((r, i) => `<div class="lane-line" style="grid-row:${i + 1}"></div>`).join('');
+export const gutterHtml = () => `<div class="gutter">${lanes().map((r) => `<span class="gutter-${r}">${ROW_LABELS[r]}</span>`).join('')}</div>`;
 
 export function pitchHtml(name) {
 	return `${name.letter}${name.acc}<sub>${name.octave}</sub>`;
@@ -160,17 +161,20 @@ export function renderTune(tune) {
 
 export function renderKeyboard(buttons) {
 	const label = (n) => n.replace('#', '♯').replace(/b(\d)/, '♭$1');
-	const side = (s) => {
-		const rows = ROWS.map((row) => {
-			const keys = buttons
-				.filter((b) => b.side === s && b.row === row)
-				.map(
-					(b) => `<div class="key row-${row}" data-btn="${b.id}" title="${ROW_LABELS[row]}, column ${b.col}">
+	const key = (b) => `<div class="key row-${b.row}" data-btn="${b.id}" title="${ROW_LABELS[b.row]}, column ${b.col}">
 						<span class="k-half k-push" data-midi="${b.pushMidi}">${label(b.push)}</span>
 						<span class="k-half k-pull" data-midi="${b.pullMidi}">${label(b.pull)}</span>
-					</div>`
-				)
-				.join('');
+					</div>`;
+	const side = (s) => {
+		const own = buttons.filter((b) => b.side === s);
+		const first = Math.min(...own.map((b) => b.col));
+		const rows = lanes().map((row) => {
+			let next = first;
+			let keys = '';
+			for (const b of own.filter((o) => o.row === row)) {
+				keys += '<div class="key-gap"></div>'.repeat(b.col - next) + key(b);
+				next = b.col + 1;
+			}
 			return `<div class="krow krow-${row}">${keys}</div>`;
 		});
 		return `<div class="kside kside-${s}"><div class="kside-label hand-${s}">${s === 'L' ? 'Left (L)' : 'Right (R)'}</div>${rows.join('')}</div>`;

@@ -1,4 +1,4 @@
-import { SYSTEMS, buildButtons } from '../music/layouts.js';
+import { SYSTEMS, buildButtons, systemRows } from '../music/layouts.js';
 import { state, noteOnly } from '../core/state.js';
 import { page } from '../core/page.js';
 import { $ } from '../core/dom.js';
@@ -18,8 +18,9 @@ export function render() {
 	$('#legend-push').innerHTML = words ? 'PUSH = close' : `${marks.push} close (push)`;
 	$('#legend-pull').innerHTML = words ? 'PULL = open' : `${marks.pull} open (pull)`;
 	document.body.classList.toggle('no-concertina', noteOnly());
+	document.body.classList.toggle('four-rows', systemRows(SYSTEMS[state.system]).length === 4);
 	page.render();
 	$('#keyboard').innerHTML = renderKeyboard(state.buttons);
-	$('#keyboard-title').textContent = 'Anglo 30-button C/G';
+	$('#keyboard-title').textContent = SYSTEMS[state.system].title;
 	preloadSamples();
 }

@@ -60,7 +60,7 @@ To help build Tina Pub, read [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Thanks
 
 - The sound samples come from [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts).
-- The button layouts come from the 30-button charts on [concertina.info](https://www.concertina.info/).
+- The button layouts come from the 30-button charts on [concertina.info](https://www.concertina.info/). The octaves of the 10 added buttons of the 40-button Wheatstone are guesses.
 - Tunes load from [The Session](https://thesession.org/) and [Jam-da](https://jamda.app/).
 
 ## License

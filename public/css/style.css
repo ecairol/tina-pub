@@ -39,6 +39,7 @@
 	/* Keep --card in step with CARD in app.js, and --gutter with GUTTER. */
 	--card: 40px;
 	--lane: 76px;
+	--lanes: 3;
 	--gutter: 88px;
 }
 
@@ -1115,7 +1116,7 @@ body.is-playing:has(.card.playing) .system:not(:has(.card.playing)) {
 	flex: none;
 	width: var(--gutter);
 	display: grid;
-	grid-template-rows: repeat(3, var(--lane));
+	grid-template-rows: repeat(var(--lanes), var(--lane));
 }
 
 .gutter span {
@@ -1134,7 +1135,7 @@ body.is-playing:has(.card.playing) .system:not(:has(.card.playing)) {
 .measure {
 	position: relative;
 	display: grid;
-	grid-template-rows: repeat(3, var(--lane));
+	grid-template-rows: repeat(var(--lanes), var(--lane));
 	padding: 0 8px;
 	border-right: 1px solid var(--rule);
 }
@@ -1236,6 +1237,10 @@ body.is-playing:has(.card.playing) .system:not(:has(.card.playing)) {
 
 .col-hit:hover {
 	background: var(--highlight);
+}
+
+body.four-rows {
+	--lanes: 4;
 }
 
 body.no-concertina .concertina-only,
@@ -1506,13 +1511,24 @@ body[data-palette="purple-teal"] {
 }
 
 .kside-L .krow-G,
+.kside-L .krow-bottom,
 .kside-R .krow-acc {
 	margin-left: 32px;
 }
 
+.krow-bottom {
+	margin-top: 6px;
+}
+
+.key-gap {
+	flex: none;
+	width: 54px;
+}
+
 .row-C,
 .row-G,
-.row-acc {
+.row-acc,
+.row-bottom {
 	--row: var(--key-line);
 }
 
@@ -2178,6 +2194,14 @@ body.no-concertina .sheet > .tempo-help {
 	visibility: hidden;
 }
 
+body.four-rows .measure.chord {
+	background:
+		linear-gradient(var(--lane-line), var(--lane-line)) 0 calc(var(--lane) * 0.5) / 100% 1px no-repeat,
+		linear-gradient(var(--lane-line), var(--lane-line)) 0 calc(var(--lane) * 1.5) / 100% 1px no-repeat,
+		linear-gradient(var(--lane-line), var(--lane-line)) 0 calc(var(--lane) * 2.5) / 100% 1px no-repeat,
+		linear-gradient(var(--lane-line), var(--lane-line)) 0 calc(var(--lane) * 3.5) / 100% 1px no-repeat;
+}
+
 body.no-concertina .measure.chord {
 	background: linear-gradient(var(--lane-line), var(--lane-line)) 0 calc(var(--lane) * 0.5) / 100% 1px no-repeat;
 }
@@ -2396,8 +2420,19 @@ body.no-concertina .measure.chord {
 	}
 
 	.kside-L .krow-G,
+	.kside-L .krow-bottom,
 	.kside-R .krow-acc {
 		margin-left: 24px;
+	}
+
+	.key-gap {
+		width: 46px;
+	}
+
+	/* Seven keys in a row must fit a 390px screen. */
+	body.four-rows .key,
+	body.four-rows .key-gap {
+		width: 42px;
 	}
 
 	.stop-all {
@@ -2428,6 +2463,10 @@ body.no-concertina .measure.chord {
 
 	.gutter-G::before {
 		content: "G";
+	}
+
+	.gutter-bottom::before {
+		content: "bot";
 	}
 }
 

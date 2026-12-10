@@ -146,7 +146,7 @@ export function chordVoicings(chord, buttons, fingerOf, isReach, limit = 6) {
 					cost += side === 'R' ? 1.5 : side === 'both' ? 0.8 : 0;
 					cost += chord.octaves ? 0 : Math.max(0, span - 12) * 0.25;
 					cost += (rows.size - 1) * 0.2;
-					cost += notes.filter((n) => n.button.row === 'acc').length * 0.6;
+					cost += notes.filter((n) => n.button.row === 'acc' || n.button.row === 'bottom').length * 0.6;
 					cost += notes.filter((n) => n.reach).length * 0.3;
 					cost += size === 4 ? 0.2 : size === 2 ? (chord.octaves ? 1 : 0.15) : 0;
 					found.push({ dir, side, notes, cost });

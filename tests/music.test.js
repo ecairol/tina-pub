@@ -91,3 +91,28 @@ test('one finger never holds two buttons in different rows', () => {
 		}
 	}
 });
+
+test('the 40-button Wheatstone keeps the 30 buttons and adds 10 with their fingers', () => {
+	const small = buildButtons(SYSTEMS.wheatstone);
+	const big = buildButtons(SYSTEMS.wheatstone40);
+	assert.equal(big.length, 40);
+	for (const b of small) {
+		const same = big.find((o) => o.id === b.id);
+		assert.ok(same, b.id);
+		assert.deepEqual([same.push, same.pull, same.finger, same.reach], [b.push, b.pull, b.finger, b.reach], b.id);
+	}
+	const of = (id) => big.find((b) => b.id === id);
+	assert.deepEqual([of('L-acc-6').finger, of('L-acc-6').reach, of('L-acc-5').reach], [1, true, false]);
+	assert.deepEqual([of('R-C-0').finger, of('R-C-0').reach, of('R-C-1').reach], [1, true, false]);
+	assert.deepEqual([of('R-acc-6').finger, of('R-acc-6').reach], [4, true]);
+	assert.deepEqual(['L-bottom-7', 'R-bottom-2', 'R-bottom-4'].map((id) => [of(id).finger, of(id).reach]), [
+		[1, false],
+		[1, false],
+		[3, false],
+	]);
+});
+
+test('the 30-button systems have no bottom row', () => {
+	assert.ok(buildButtons(SYSTEMS.jeffries).every((b) => b.row !== 'bottom'));
+	assert.ok(buildButtons(SYSTEMS.wheatstone).every((b) => b.row !== 'bottom'));
+});

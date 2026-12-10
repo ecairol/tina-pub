@@ -20,17 +20,18 @@ Every feature must help the learner play more. Prefer a tool the learner uses wh
 
 - Self-learners of the Anglo concertina, mostly in Irish traditional music.
 - Many players read tunes in ABC notation. Few read staff notation.
-- Today the app supports the 30-button C/G Anglo only, in the Wheatstone and Jeffries systems. Other concertina types can come later.
+- Today the app supports the C/G Anglo only: the 30-button Wheatstone and Jeffries systems, and the 40-button Wheatstone. Other concertina types can come later.
 
 ## Notation
 
-Each note is a card in one of three lanes. The lane is the button row:
+Each note is a card in one of three lanes, or four on the 40-button Wheatstone. The lane is the button row:
 
 | Lane | Row |
 | --- | --- |
 | Accidental | The outer row of sharps and flats |
 | C row | The middle row |
 | G row | The inner row |
+| Bottom row | The 40-button Wheatstone only: 3 buttons below the G row. On other systems the lane does not show. |
 
 A card shows, from top to bottom:
 
@@ -40,7 +41,7 @@ A card shows, from top to bottom:
 
 Other marks:
 
-- A prime (`′`) after the finger, for example `L4′`, marks a stretch to an outer button.
+- A prime (`′`) after the finger, for example `L4′` or `L1′`, marks a stretch. A finger that covers two or more columns in a row stretches to each one but the column nearest the middle finger. On the 40-button Wheatstone, the index finger stretches to the added column at the bellows end.
 - A small ↻ icon in the corner marks a note that more than one button can play. Click the card, or anywhere in its column, to use the next button. Only clickable cards show a pointer cursor.
 - Neighbour cards in the same lane and the same bellows direction join into one block. A held note (hold line) breaks the block. With "Only note", cards do not join.
 - Each measure is its own box. Repeat signs show as thick box edges. Endings show as `1.` and `2.`.
@@ -148,12 +149,13 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 
 - Header: the logo ("Tina" over "Pub" in Libertinus Sans, a link to Scales, in a `<p>` so that each page has one `<h1>`), navigation, a hint to enable sound, About and Settings. Browsers block sound on each new page until a click or key press. The hint shows only when a mouse hover tries to play a note while sound is still blocked, and it hides once sound works. Touch screens never show it. The header is the "cloth band": bottle green with gilt type and a double gilt rule. The header and `main` share a max width of 1440px.
 - About: a `<dialog>` modal (`aboutHtml` in `ui/shell.js`) with the owner's photo (`img/about.jpg`), a short bio, a "Buy me a pint" link to Ko-fi (`PINT_URL`, https://ko-fi.com/tinapub), the credits and a "Powered by Spacefast" line that links to spacefast.com. Escape or a click on the backdrop closes it.
-- Settings: a panel that slides in from the right, over a dark scrim. It holds, in order: System (Wheatstone or Jeffries), Notation (Symbols, Arrows, Words or Only note), Sound (sound on hover and instrument), Hand colors, Theme (Light, Dark or Pub), and Reset all settings. Escape, × or a click on the scrim closes it.
+- Settings: a panel that slides in from the right, over a dark scrim. It holds, in order: System (Wheatstone, Wheatstone 40-button or Jeffries), Notation (Symbols, Arrows, Words or Only note), Sound (sound on hover and instrument), Hand colors, Theme (Light, Dark or Pub), and Reset all settings. Escape, × or a click on the scrim closes it.
 - Visual world ("The Tunebook"): each page is a page of a tunebook. White page, ink type, one hairline weight for every rule, square corners, rubric red for the live note and Stop. Fonts (Google Fonts): Atkinson Hyperlegible Next for all working type, Libertinus Serif small caps for lane names and section labels, Libertinus Sans for the logo. The design contract is in `.impeccable/surfaces/index-html.md`.
 - Page layout: an `<h1>` with a short intro, then each `.sheet`: the title (with its select) and a `.tune-line` of inline settings and Play on one line, then a `.sheet-sub` row with the fingering toggle, the meta and the legend. On Scales and Tunes, screens wider than 700px keep the `.practice-controls` block at the right edge (`margin-left: auto`, also when it drops under the title), and the block sits centered on the title. On Scales the block is a grid (three fields, then the Play row, which starts under the left edge of the Pattern select), so it is only as wide as its widest row. The Skip countdown and Loop labels have a 44px hit area from a `::after` box, so they stay close to Play.
 - Playback: the line being played keeps full ink and the other lines fade. The playing card gets the hover background (`--highlight`) and a red ring.
 - Themes: each theme sets the color tokens on `:root[data-theme]`. In Pub, the cloth turns violin red, the gilt turns whisky and the page turns table wood. Dark and Pub also use lighter hand colors. A small inline script in each page `<head>` applies the saved theme before the page paints.
-- Keyboard diagram: shows each button with its push and pull notes. It is not clickable. Each finger covers one column (`DEFAULT_FINGERS` in `music/layouts.js`), and the user cannot change the fingers. The System menu here and in Settings stay in sync. The Pin toggle keeps the diagram at the bottom of the screen.
+- Keyboard diagram: shows each button with its push and pull notes. It is not clickable. Each finger covers one column (`DEFAULT_FINGERS` in `music/layouts.js`), and the user cannot change the fingers. Its title names the system (`title` in `SYSTEMS`).
+- 40-button Wheatstone (`wheatstone40` in `SYSTEMS`): the 30 Wheatstone buttons, plus an index-finger column at the bellows end of each side, a pinky button (D/C) at the outer end of the right accidental row, and a bottom row (left C/C with the index finger; right D♯/A with the index finger and D/E with the ring finger). The right side starts at column 0, so the 30 shared buttons keep their ids. `fingers` and `buttonFingers` set the fingers. The octaves of the 10 added buttons are guesses: no chart gives them. The Air button plays no note and is left out. With this system, `body.four-rows` sets `--lanes: 4`. The System menu here and in Settings stay in sync. The Pin toggle keeps the diagram at the bottom of the screen.
 - Notation intro (`ui/intro.js`): on Scales, Chords and Tunes, a modal opens 4 seconds after the page loads. Its title is "Not a concertina player?". It shows sample cards for Symbols, Arrows and Only the notes as radio buttons, with the current notation checked (Words is left out on purpose). A radio click sets the notation at once, through the Settings radios. Understood saves the flag `notationIntro` in `localStorage`, and the modal never shows again. Any other close (×, Escape, a click on the backdrop, or the Settings link) saves `concertina:notationIntro` in `sessionStorage` only, so the modal shows again in the next session. The Settings link in the modal closes it and opens the Settings panel. While playback runs or another panel is open, it waits 4 more seconds.
 - Legend: one quiet line under `.sheet-sub`, above the hints: L Left hand, R Right hand, the fingers, push and pull. Its `<legend>` is visually hidden. It hides with "Only note".
 - The Escape key stops all playback and the count-in on every page. During playback, a red Stop button (`#stop-all`) also shows below the header, for touch screens. It shows only while the pressed Play button is not fully on screen (`updateStopAll` in `ui/player.js`), so the page never shows two Stop buttons.
@@ -196,7 +198,7 @@ How the dev server copies production (`scripts/dev.js`):
 | `public/css/style.css` | All styles. Tokens are on `:root`. |
 | `public/js/pages/` | One entry per page (`scales.js` for `index.html`, `chords.js`, `tunes.js`, `library.js`, `contact.js`). Each calls `start()` from `ui/app.js` with its hooks: `init`, `render`, and for pages with a tab `tab: true`, `steps` and `countIn`. |
 | `public/js/core/` | `dom.js` (`$`, `esc`, link and text helpers), `store.js` (`localStorage`), `state.js` (shared state), `page.js` (the hooks of the current page). |
-| `public/js/music/` | Pure music logic with no DOM, so Node can test it: `abc.js` (ABC parser), `meter.js`, `scales.js`, `transpose.js`, `chords.js` (chords of a key and the voicing search), `layouts.js` (Wheatstone and Jeffries buttons, default fingers), `fingering.js` (the button choice), `measures.js` (measures, bar numbers, row packing, play order). |
+| `public/js/music/` | Pure music logic with no DOM, so Node can test it: `abc.js` (ABC parser), `meter.js`, `scales.js`, `transpose.js`, `chords.js` (chords of a key and the voicing search), `layouts.js` (the buttons, fingers and stretches of each system), `fingering.js` (the button choice), `measures.js` (measures, bar numbers, row packing, play order). |
 | `public/js/sources/` | Tune sites. `thesession.js` and `jamda.js` load a tune and give its ABC. `index.js` holds `TUNE_SITES` (label, fetch, ABC, link back and key label per site) and `parseTuneLink`. To add a site, add one module and one `TUNE_SITES` entry. |
 | `public/js/ui/` | Shared UI. `app.js` (`start()`: header, Settings, About, Stop, keyboard, first render), `render.js` (draws the current page), `shell.js` (header, Settings panel, About modal, keyboard box and the "Keep me up to date" block), `notation.js` (cards, measures, keyboard diagram), `tab.js` (the tab of a tune or scale, and the click that moves a note), `choices.js` (saved button choices), `player.js` (playback, count-in, Stop, sound on hover), `audio.js` (Web Audio), `forms.js` (the sign-up and contact forms), `library.js` (My library storage and the star), `keys.js` (the grouped key select). |
 | `functions/api/` | Spacefast Functions: `subscribe.js` and `contact.js`. |
@@ -269,7 +271,7 @@ Save test screenshots in `.playwright-mcp/` and delete them with `trash` when do
 
 ## Known issues and open questions
 
-- The octaves of the accidental row are inferred from charts and are not verified. On Jeffries, E major over 2 octaves has no button for D♯6.
+- The octaves of the accidental row are inferred from charts and are not verified. The octaves of the 10 added buttons of the 40-button Wheatstone are guesses. On Jeffries, E major over 2 octaves has no button for D♯6.
 - Endings other than 1 and 2 are not supported. ABC chords play their top note only.
 - Ideas the owner has not decided on yet:
   - Bars per chord.
