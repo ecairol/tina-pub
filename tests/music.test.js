@@ -5,7 +5,7 @@ import { SYSTEMS, buildButtons } from '../public/js/music/layouts.js';
 import { STYLES, buildIndex, solve, fingerOf, isReach } from '../public/js/music/fingering.js';
 import { keyChords, chordVoicings, voicingKey } from '../public/js/music/chords.js';
 import { buildMeasures, playOrder } from '../public/js/music/measures.js';
-import { scaleAbc } from '../public/js/music/scales.js';
+import { scaleAbc, scaleForKey } from '../public/js/music/scales.js';
 import { transposeKey, transposeTune } from '../public/js/music/transpose.js';
 
 const KESH = 'X:1\nT:The Kesh\nM:6/8\nL:1/8\nK:G\n|:GAG GAB|ABA ABd|edd gdd|edB dBA|\nGAG GAB|ABA ABd|edd gdB|1 AGF G2D:|2 AGF G3||';
@@ -115,4 +115,14 @@ test('the 40-button Wheatstone keeps the 30 buttons and adds 10 with their finge
 test('the 30-button systems have no bottom row', () => {
 	assert.ok(buildButtons(SYSTEMS.jeffries).every((b) => b.row !== 'bottom'));
 	assert.ok(buildButtons(SYSTEMS.wheatstone).every((b) => b.row !== 'bottom'));
+});
+
+test('scaleForKey finds the scale of a K: value', () => {
+	assert.equal(scaleForKey('A mixolydian').id, 'A-mixolydian');
+	assert.equal(scaleForKey('Edor').id, 'E-dorian');
+	assert.equal(scaleForKey('G').id, 'G-major');
+	assert.equal(scaleForKey('F#m').id, 'Fs-minor');
+	assert.equal(scaleForKey('Bb major'), null);
+	assert.equal(scaleForKey('C# minor'), null);
+	assert.equal(scaleForKey(''), null);
 });

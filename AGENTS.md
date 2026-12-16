@@ -62,6 +62,7 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 ### Scales (`index.html`, main page)
 
 - 21 scales, grouped by letter. The default is D major (`START_SCALE` in `pages/scales.js`). The scale select sits in the tab title: "[C major] scale".
+- Scale link: `/?scale=A-mixolydian` (an `id` in `SCALES`) opens that scale. A change of the scale select puts the new scale in the address. The pattern, octaves and tempo are not in the address.
 - Patterns: Normal, Groups of 3, Groups of 4, Thirds.
 - Octaves: 1 or 2. The app picks the start octave that the instrument can play.
 - Tempo in BPM (default 100), a 3-beat count-in, Skip countdown, Loop, Play and Stop. Play, Skip countdown and Loop sit on their own line below Pattern.
@@ -102,7 +103,10 @@ The three pages share one header, one Settings panel and one keyboard diagram.
 - A star next to the tune name saves the tune to My library (see Library). A tune from a site is saved per setting, as its link. A pasted tune is saved as its ABC. A tune opened from My library gets its saved tempo after it loads, so the `Q:` tempo does not replace it.
 - The field also accepts Jam-da links (`jamda.app/songs/<slug>/`, optionally with a language prefix such as `/en/`). `public/js/sources/jamda.js` fetches `https://api.jamda.app/v1/public/tunes/<slug>` (CORS open, no key). Jam-da settings hold full ABC, so the app uses it as is. A 403 means the tune is not open for export; the status line then links to the tune page. Jam-da asked for a link back to the tune page, plus the source and licence credit of each setting: the status line shows both. `TUNE_SITES` in `sources/index.js` maps each site to its fetch, ABC, link and key label.
 - Tune name: text that is not a link (`looksLikeLink` in `sources/thesession.js`) goes to the search of The Session (`/tunes/search?q=<name>&format=json&perpage=1`, sorted by relevance). `searchTune` takes the first result and the page loads it as if its link was pasted. With no result, the status line asks the learner to check the spelling. The placeholder is "eg: A Slip Of A Thing". A paste, Enter or Load starts the search; typing alone does not.
-- Tune link: paste a link to a tune on The Session (`thesession.org/tunes/475`, optionally `#setting13361`). `public/js/sources/thesession.js` fetches the public JSON API (no key; the API allows any origin), builds the ABC header from the tune type and key, and fills the ABC box. Setting 1 is the default. A Setting select picks another setting. The status line links back to The Session.
+- Shared link: the address always names the tune and version on screen, for example `/tunes?id=475&version=2`, so the learner can copy it to share. `id` is the tune number on The Session or the slug on Jam-da. `version` is the position in the Version select; with no such version, the first one loads. Pasted or edited ABC has no query. `/tunes?s=<name>` also works: it searches for the name, and the address changes to `?id=` after the tune loads. If a shared link fails, it stays in the address, so a reload tries again. `shareQuery` and `parseShareQuery` are in `sources/index.js`.
+- The tune does not outlive its page. A new visit to `/tunes` starts empty. A reload or the Back button brings the tune back: a tune from a site by its address, and other ABC from `history.state`.
+- Scale tip (`#scale-tip`), under the link status line: "This tune is in A mixolydian. Practice the A mixolydian scale first." It links to that scale on the Scales page. It follows the transposed key. It hides for pasted or edited ABC, and for a key with no scale in the app (`scaleForKey` in `music/scales.js`).
+- Tune link: paste a link to a tune on The Session (`thesession.org/tunes/475`, optionally `#setting13361`). `public/js/sources/thesession.js` fetches the public JSON API (no key; the API allows any origin), builds the ABC header from the tune type and key, and fills the ABC box. The sites call each version of a tune a setting, and the code does too. The UI says Version, so that the word does not clash with the Settings panel. Version 1 is the default. A Version select picks another one. The status line links back to The Session.
 - ABC notation: paste ABC. The placeholder is Loch Lomond.
 - Fingering toggle under the title, saved per tune title.
 - Transpose: − and + move the tune down or up by one semitone, up to 12 either way. `music/transpose.js` moves each parsed note and spells it in the new key (the spelling with the fewest sharps or flats; a sharp key wins a tie). The meta line shows the new key and the old one, for example "Key: A♭ major (from G major)". The value is saved per tune title (key `transpose`) and kept in the library entry. A transposed tune has its own moved notes: its choice key ends with the semitones.
@@ -245,7 +249,7 @@ Other rules:
 | `practiceScale`, `practicePattern`, `practiceOctaves`, `practiceTempo`, `practiceLoop`, `skipCountdown` | Scales page |
 | `chordKey`, `chordSet`, `chordStyle`, `chordMeter`, `chordTempo`, `chordVoicing`, `chordPicks`, `chordLoop`, `progression` | Chords page (`progression` replaces the old `chordList`) |
 | `library`, `subscribed`, `notationIntro` | My library entries, whether this device signed up for news, and whether the learner clicked Understood in the notation intro |
-| `abc`, `tuneTempo`, `tuneSource`, `sessionTune`, `transpose` | Tunes page (`sessionTune` holds the loaded tune and its settings) |
+| `tuneTempo`, `tuneSource`, `transpose` | Tunes page |
 | `choices` | Button choices per page, system and tune (Scales and Tunes) |
 
 ## Conventions

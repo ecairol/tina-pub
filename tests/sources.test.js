@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTuneLink } from '../public/js/sources/index.js';
+import { parseTuneLink, shareQuery, parseShareQuery } from '../public/js/sources/index.js';
 import { settingAbc, keyField, searchTune, looksLikeLink } from '../public/js/sources/thesession.js';
 
 test('parseTuneLink reads The Session links', () => {
@@ -44,4 +44,17 @@ test('searchTune returns the first match of The Session search', async (t) => {
 	assert.equal(await searchTune(' A Slip Of A Thing '), 20793);
 	assert.match(urls[0], /\/tunes\/search\?q=A%20Slip%20Of%20A%20Thing&format=json/);
 	await assert.rejects(searchTune('zzqq'), /no-match/);
+});
+
+test('shareQuery and parseShareQuery name the same tune and version', () => {
+	assert.equal(shareQuery({ id: 475 }, 2), '?id=475&version=2');
+	assert.deepEqual(parseShareQuery('?id=475&version=2'), { text: 'https://thesession.org/tunes/475', version: 2 });
+	assert.deepEqual(parseShareQuery(shareQuery({ id: 'the-lisnagun' }, 1)), { text: 'https://jamda.app/songs/the-lisnagun/', version: 1 });
+});
+
+test('parseShareQuery reads a tune name and ignores bad values', () => {
+	assert.deepEqual(parseShareQuery('?s=the+red+haired+boy'), { text: 'the red haired boy', version: null });
+	assert.deepEqual(parseShareQuery('?id=475&version=x'), { text: 'https://thesession.org/tunes/475', version: null });
+	assert.equal(parseShareQuery('?id=../evil'), null);
+	assert.equal(parseShareQuery(''), null);
 });

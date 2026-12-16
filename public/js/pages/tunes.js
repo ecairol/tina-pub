@@ -1,5 +1,6 @@
 import { meterOrDefault, countInBeats } from '../music/meter.js';
-import { TUNE_SITES, siteOf, parseTuneLink, jamdaPage, searchTune, looksLikeLink } from '../sources/index.js';
+import { scaleForKey } from '../music/scales.js';
+import { TUNE_SITES, siteOf, parseTuneLink, jamdaPage, searchTune, looksLikeLink, shareQuery, parseShareQuery } from '../sources/index.js';
 import { state, currentStyle, currentTranspose } from '../core/state.js';
 import { store } from '../core/store.js';
 import { $, outLink } from '../core/dom.js';
@@ -79,12 +80,15 @@ function urlStatus(text, { error = false, tune, setting, link } = {}) {
 	}
 }
 
+// The tune from a tune site, with the id of its chosen setting in "current". It lasts until the learner leaves the page.
+let sessionTune = null;
+
 // Shows the loaded tune in the setting select and the status line, or clears both.
 function showLoadedTune(tune, settingId) {
 	const select = $('#tune-setting');
 	$('.setting-field').hidden = !tune || tune.settings.length < 2;
 	if (!tune) {
-		store.set('sessionTune', null);
+		sessionTune = null;
 		$('#tune-url').value = '';
 		loadedText = '';
 		updateLoadButton();
@@ -100,14 +104,14 @@ function showLoadedTune(tune, settingId) {
 		select.add(new Option(label, x.id, false, x.id === setting.id));
 	});
 	const kind = tune.type ? `, a ${tune.type}` : '';
-	const count = tune.settings.length === 1 ? '1 setting' : `${tune.settings.length} settings`;
+	const count = tune.settings.length === 1 ? '1 version' : `${tune.settings.length} versions`;
 	urlStatus(`${tune.name}${kind}. ${count} on `, { tune, setting });
 	return setting;
 }
 
 function loadSetting(tune, settingId) {
 	const setting = showLoadedTune(tune, settingId);
-	store.set('sessionTune', { ...tune, current: setting.id });
+	sessionTune = { ...tune, current: setting.id };
 	$('#abc').value = siteOf(tune).abc(tune, setting);
 	$('#abc').dispatchEvent(new Event('input'));
 }
@@ -122,7 +126,7 @@ function updateLoadButton() {
 }
 
 let tuneRequest;
-async function loadTuneUrl() {
+async function loadTuneUrl(version) {
 	const text = $('#tune-url').value.trim();
 	const ref = parseTuneLink(text);
 	if (!ref && (!text || looksLikeLink(text))) {
@@ -135,7 +139,8 @@ async function loadTuneUrl() {
 	urlStatus(ref ? 'Loading the tune…' : 'Searching The Session…');
 	try {
 		const id = ref ? ref.id : await searchTune(text, request.signal);
-		loadSetting(await site.fetch(id, request.signal), ref?.setting);
+		const tune = await site.fetch(id, request.signal);
+		loadSetting(tune, version ? tune.settings[version - 1]?.id : ref?.setting);
 		loadedText = text;
 		updateLoadButton();
 	} catch (err) {
@@ -157,20 +162,37 @@ const hashText = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.char
 // The learner's setup of the tune on screen, kept with its library entry.
 const tuneSetup = () => ({ abcTitle: state.title, style: currentStyle(), transpose: state.transpose, tempo: Number($('#tempo').value), choices: choicesOnScreen() });
 
+// The setting of a tune site that is on screen, or null for pasted or edited ABC.
+function settingOnScreen() {
+	const tune = sessionTune;
+	const index = tune ? tune.settings.findIndex((x) => x.id === tune.current) : -1;
+	const setting = tune?.settings[index];
+	return setting && siteOf(tune).abc(tune, setting) === $('#abc').value.trim() ? { tune, setting, version: index + 1 } : null;
+}
+
+// Links the key of the tune on screen to its scale on the Scales page.
+function showScaleTip() {
+	const scale = settingOnScreen() && scaleForKey(state.tune.key);
+	$('#scale-tip').hidden = !scale;
+	if (scale) {
+		const link = Object.assign(document.createElement('a'), { href: `/?scale=${scale.id}`, textContent: `Practice the ${scale.label} scale` });
+		$('#scale-tip').replaceChildren(`This tune is in ${scale.label}. `, link, ' first.');
+	}
+}
+
 // The tune on the page as a library entry: a setting from a tune site, or pasted ABC.
 function currentEntry() {
 	const abc = $('#abc').value.trim();
 	if (!abc || !state.tune?.notes.length) {
 		return null;
 	}
-	const loaded = store.get('sessionTune', null);
-	const index = loaded ? loaded.settings.findIndex((x) => x.id === loaded.current) : -1;
-	const site = loaded && siteOf(loaded);
-	if (index >= 0 && site.abc(loaded, loaded.settings[index]) === abc) {
-		const setting = loaded.settings[index];
-		const meta = [loaded.type && loaded.type[0].toUpperCase() + loaded.type.slice(1), `Setting ${index + 1}`, site.key(setting.key), transposeLabel(state.transpose), site.label];
-		const id = loaded.site === 'jamda' ? `jamda:${loaded.id}:${setting.id}` : `session:${setting.id}`;
-		return { kind: 'tune', id, title: loaded.name, meta: meta.filter(Boolean).join(' · '), url: site.url(loaded, setting), ...tuneSetup() };
+	const onScreen = settingOnScreen();
+	if (onScreen) {
+		const { tune, setting, version } = onScreen;
+		const site = siteOf(tune);
+		const meta = [tune.type && tune.type[0].toUpperCase() + tune.type.slice(1), `Version ${version}`, site.key(setting.key), transposeLabel(state.transpose), site.label];
+		const id = tune.site === 'jamda' ? `jamda:${tune.id}:${setting.id}` : `session:${setting.id}`;
+		return { kind: 'tune', id, title: tune.name, meta: meta.filter(Boolean).join(' · '), url: site.url(tune, setting), ...tuneSetup() };
 	}
 	const key = state.tune.fromKey || state.tune.key;
 	const meta = [key && `Key: ${key}`, transposeLabel(state.transpose), state.tune.meter, 'ABC'];
@@ -201,8 +223,37 @@ function openSavedTune() {
 		setTuneSource('abc');
 		showLoadedTune(null);
 		$('#abc').value = entry.abc;
-		store.set('abc', entry.abc);
 	}
+}
+
+// True until the tune of a shared link loads, so a failed link stays in the address and a reload tries it again.
+let openingLink = false;
+
+// Keeps the address on the tune and version on screen, so the learner can share it.
+// Other ABC has no address, so the history entry keeps it for a reload or the Back button.
+function syncAddress() {
+	if (openingLink) {
+		return;
+	}
+	const onScreen = settingOnScreen();
+	const query = onScreen ? shareQuery(onScreen.tune, onScreen.version) : '';
+	const abc = onScreen ? '' : $('#abc').value;
+	if (query !== location.search || abc !== (history.state?.abc || '')) {
+		history.replaceState(abc ? { abc } : null, '', location.pathname + query);
+	}
+}
+
+// Opens the tune of a shared link: ?id=<tune>&version=<n>, or ?s=<name>.
+function openSharedTune() {
+	const shared = parseShareQuery(location.search);
+	if (!shared) {
+		return;
+	}
+	openingLink = true;
+	setTuneSource('url');
+	$('#tune-url').value = shared.text;
+	updateLoadButton();
+	loadTuneUrl(shared.version);
 }
 
 function initTuneSource() {
@@ -222,7 +273,7 @@ function initTuneSource() {
 		$('#abc').dispatchEvent(new Event('input'));
 		$('#tune-url').focus();
 	});
-	$('#tune-url').addEventListener('paste', () => setTimeout(loadTuneUrl));
+	$('#tune-url').addEventListener('paste', () => setTimeout(() => loadTuneUrl()));
 	$('#tune-url').addEventListener('input', () => {
 		updateLoadButton();
 		if (!$('#tune-url').value.trim()) {
@@ -233,9 +284,8 @@ function initTuneSource() {
 		}
 	});
 	$('#tune-setting').addEventListener('change', () => {
-		const tune = store.get('sessionTune', null);
-		if (tune) {
-			loadSetting(tune, Number($('#tune-setting').value));
+		if (sessionTune) {
+			loadSetting(sessionTune, Number($('#tune-setting').value));
 		}
 	});
 	let exampleClick = 0;
@@ -257,15 +307,9 @@ function initTuneSource() {
 			status.replaceChildren(...(failed ? [...urlLine.childNodes].map((n) => n.cloneNode(true)) : []));
 		})
 	);
-	const saved = store.get('sessionTune', null);
-	if (saved) {
-		$('#tune-url').value = siteOf(saved).url(saved);
-		loadedText = $('#tune-url').value;
-		updateLoadButton();
-		showLoadedTune(saved, saved.current);
-	}
 	initStar(currentEntry);
 	openSavedTune();
+	openSharedTune();
 }
 
 start({
@@ -277,18 +321,17 @@ start({
 		$('#tempo').addEventListener('change', updateStar);
 		let timer;
 		$('#abc').addEventListener('input', () => {
+			openingLink = false;
 			clearTimeout(timer);
 			timer = setTimeout(() => {
 				stopPlayback();
 				clearChoices();
-				store.set('abc', $('#abc').value);
 				render();
 			}, 250);
 		});
-		const saved = store.get('abc', null);
-		if (saved) {
-			$('#abc').value = saved;
-		}
+		// A click on Tunes from this same address keeps history.state, but it must open an empty page.
+		const returning = performance.getEntriesByType('navigation')[0]?.type !== 'navigate';
+		$('#abc').value = (returning && history.state?.abc) || '';
 		initTuneSource();
 		initTab();
 	},
@@ -304,7 +347,9 @@ start({
 		}
 		$('.sheet').hidden = !tune.notes.length;
 		showTranspose();
+		showScaleTip();
 		updateStar();
+		syncAddress();
 	},
 	steps: () => tuneSteps(state.tune),
 	countIn: () => countInBeats(currentMeter()),

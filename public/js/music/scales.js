@@ -26,6 +26,15 @@ export const SCALES = [
 
 export const DEFAULT_SCALE = 'C-major';
 
+const MODE_NAMES = { '': 'major', maj: 'major', ion: 'major', m: 'minor', min: 'minor', aeo: 'minor', dor: 'dorian', mix: 'mixolydian' };
+
+// The scale of a K: value, for example "A mixolydian" or "F#m", or null when the app does not have it.
+export function scaleForKey(key) {
+	const m = (key || '').trim().match(/^([A-G])(#?)\s*([A-Za-z]*)/);
+	const mode = m && MODE_NAMES[m[3].toLowerCase().slice(0, 3)];
+	return (mode && SCALES.find((s) => s.id === `${m[1]}${m[2] && 's'}-${mode}`)) || null;
+}
+
 function abcNote(step, octave) {
 	const letter = LETTERS[step];
 	return octave <= 4 ? letter + ','.repeat(4 - octave) : letter.toLowerCase() + "'".repeat(octave - 5);

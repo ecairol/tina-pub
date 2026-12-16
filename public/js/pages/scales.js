@@ -72,12 +72,23 @@ function openSavedScale() {
 	restoreChoices(entry.choices);
 }
 
+// The scale of a link such as /?scale=A-mixolydian.
+function openLinkedScale() {
+	const id = new URLSearchParams(location.search).get('scale')?.toLowerCase();
+	const scale = SCALES.find((s) => s.id.toLowerCase() === id);
+	if (scale) {
+		store.set('practiceScale', scale.id);
+	}
+	return scale?.id;
+}
+
 start({
 	tab: true,
 	init() {
 		openSavedScale();
+		const linked = openLinkedScale();
 		$('#scale').innerHTML = groupedKeyOptions();
-		selectValue($('#scale'), store.get('practiceScale', START_SCALE), START_SCALE);
+		selectValue($('#scale'), linked || store.get('practiceScale', START_SCALE), START_SCALE);
 		$('#octaves').value = String(store.get('practiceOctaves', 2));
 		$('#pattern').innerHTML = PATTERNS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('');
 		$('#pattern').value = store.get('practicePattern', PATTERNS[0].id);
@@ -91,6 +102,7 @@ start({
 				render();
 			});
 		}
+		$('#scale').addEventListener('change', () => history.replaceState(null, '', `${location.pathname}?scale=${$('#scale').value}`));
 		$('#loop').checked = store.get('practiceLoop', false);
 		$('#loop').addEventListener('change', (e) => {
 			store.set('practiceLoop', e.target.checked);
